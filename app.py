@@ -274,7 +274,6 @@ def contact():
             flash('We could not send your message. Please try again later.', 'danger')
             return redirect(url_for('contact'))
 
-        flash('Your message has been sent successfully.', 'success')
         return redirect(url_for('contact', submitted='1'))
 
     return render_template('public/contact.html', submitted=submitted)

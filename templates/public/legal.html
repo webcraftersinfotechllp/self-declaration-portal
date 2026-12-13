@@ -1,0 +1,213 @@
+{% extends "base.html" %} {% block title %} {% if page == 'privacy' %}Privacy
+Policy {% elif page == 'terms' %}Terms &amp; Conditions {% elif page ==
+'disclaimer' %}Disclaimer {% else %}Cookie Policy{% endif %} — Self Declaration
+Portal {% endblock %} {% block extra_css %}
+<link
+  rel="stylesheet"
+  href="{{ url_for('static', filename='css/public_index.css') }}"
+/>
+{% endblock %} {% block content %}
+<section class="hero-banner" style="padding: 44px 0 36px">
+  <div class="container hero-content">
+    <span class="hero-eyebrow">
+      <span class="eyebrow-dot" aria-hidden="true"></span> LEGAL &amp;
+      COMPLIANCE
+    </span>
+    <h1 style="font-size: 2.1rem; margin-bottom: 8px">
+      {% if page == 'privacy' %}Privacy Policy {% elif page == 'terms' %}Terms
+      &amp; Conditions {% elif page == 'disclaimer' %}Official Disclaimer {%
+      else %}Cookie Policy{% endif %}
+    </h1>
+    <p style="font-size: 0.92rem; margin-bottom: 0; color: #64748b">
+      Last Updated: November 2026 &bull; Self Declaration Portal
+      (selfdeclaration.in)
+    </p>
+  </div>
+</section>
+
+<section style="background: #ffffff; padding: 48px 20px 72px">
+  <div class="container" style="max-width: 860px; margin: 0 auto">
+    <div
+      style="
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-top: 4px solid #ea580c;
+        border-radius: 14px;
+        padding: 34px;
+        box-shadow: 0 10px 25px rgba(15, 41, 66, 0.05);
+        color: #334155;
+        line-height: 1.75;
+        font-size: 0.96rem;
+      "
+    >
+      {% if page == 'privacy' %}
+      <h2 style="color: #0f2942; font-size: 1.25rem; margin: 0 0 10px">
+        1. Information We Collect
+      </h2>
+      <p style="margin-bottom: 18px">
+        Self Declaration Portal respects your privacy in accordance with the
+        Digital Personal Data Protection (DPDP) Act, India. You can browse and
+        download blank self-declaration PDFs without creating an account or
+        submitting any personal data. When you use our online PDF form filler,
+        details such as your name, address, declaration inputs, passport photo,
+        and signature are processed solely to generate your downloadable PDF
+        document.
+      </p>
+
+      <h2 style="color: #0f2942; font-size: 1.25rem; margin: 22px 0 10px">
+        2. How Your Data Is Used &amp; Stored
+      </h2>
+      <p style="margin-bottom: 18px">
+        Form inputs, uploaded photographs, and signatures are used exclusively
+        to render your requested PDF file. We do not sell, rent, trade, or share
+        your personal details or uploaded documents with any marketing agencies
+        or unauthorized third parties.
+      </p>
+
+      <h2 style="color: #0f2942; font-size: 1.25rem; margin: 22px 0 10px">
+        3. Analytics &amp; Third-Party Services
+      </h2>
+      <p style="margin-bottom: 18px">
+        We may use privacy-friendly analytics and standard web server logs (such
+        as browser type, device category, and page visits) to improve portal
+        speed and template availability.
+      </p>
+
+      <h2 style="color: #0f2942; font-size: 1.25rem; margin: 22px 0 10px">
+        4. Contact for Privacy Queries
+      </h2>
+      <p style="margin: 0">
+        If you have any questions regarding data handling or wish to request
+        removal of a contact inquiry, email us at
+        <a
+          href="mailto:admin@selfdeclaration.in"
+          style="color: #ea580c; font-weight: 600"
+          >admin@selfdeclaration.in</a
+        >.
+      </p>
+
+      {% elif page == 'terms' %}
+      <h2 style="color: #0f2942; font-size: 1.25rem; margin: 0 0 10px">
+        1. Acceptance of Terms
+      </h2>
+      <p style="margin-bottom: 18px">
+        By accessing and using Self Declaration Portal, you agree to comply with
+        these Terms &amp; Conditions. If you do not agree with any part of these
+        terms, please discontinue use of the portal.
+      </p>
+
+      <h2 style="color: #0f2942; font-size: 1.25rem; margin: 22px 0 10px">
+        2. Permitted Use
+      </h2>
+      <p style="margin-bottom: 18px">
+        All blank formats and online PDF generation tools on this website are
+        provided for personal, educational, and citizen-convenience purposes
+        (including Maha e-Seva, Setu Kendra, and scholarship applications).
+        Automated scraping, bulk redistribution, or reselling of portal
+        templates is prohibited.
+      </p>
+
+      <h2 style="color: #0f2942; font-size: 1.25rem; margin: 22px 0 10px">
+        3. User Responsibility for Accuracy
+      </h2>
+      <p style="margin-bottom: 18px">
+        A self-declaration (स्वयंघोषणापत्र) is a legally binding personal
+        statement. You are solely responsible for verifying that all details
+        entered into your generated PDF are accurate, truthful, and compliant
+        with the receiving department's latest guidelines.
+      </p>
+
+      <h2 style="color: #0f2942; font-size: 1.25rem; margin: 22px 0 10px">
+        4. Limitation of Liability
+      </h2>
+      <p style="margin: 0">
+        While we strive to keep every template accurate and updated, Self
+        Declaration Portal shall not be liable for application rejections
+        arising from outdated departmental formats, incorrect user entries, or
+        specific local office requirements.
+      </p>
+
+      {% elif page == 'disclaimer' %}
+      <div
+        style="
+          background: #fff7ed;
+          border: 1px solid #fed7aa;
+          border-radius: 10px;
+          padding: 16px 18px;
+          margin-bottom: 22px;
+          color: #9a3412;
+          font-weight: 600;
+        "
+      >
+        Important Notice: Self Declaration Portal is an independent public
+        utility platform and is NOT affiliated with, endorsed by, or operated by
+        the Government of Maharashtra or the Government of India.
+      </div>
+
+      <h2 style="color: #0f2942; font-size: 1.25rem; margin: 0 0 10px">
+        1. Non-Government Entity
+      </h2>
+      <p style="margin-bottom: 18px">
+        This website does not represent any government ministry, tehsil office,
+        revenue department, or municipal authority. We provide clean,
+        standardized self-declaration templates and automated PDF formatting
+        tools strictly for citizen convenience.
+      </p>
+
+      <h2 style="color: #0f2942; font-size: 1.25rem; margin: 22px 0 10px">
+        2. Verification Before Submission
+      </h2>
+      <p style="margin-bottom: 18px">
+        Government forms and Government Resolutions (GRs) may change
+        periodically. Users are advised to confirm whether plain A4 paper, stamp
+        paper, or notarization is required by the concerned authority before
+        submitting any generated declaration.
+      </p>
+
+      <h2 style="color: #0f2942; font-size: 1.25rem; margin: 22px 0 10px">
+        3. Report Outdated Formats
+      </h2>
+      <p style="margin: 0">
+        If any department has updated its prescribed self-declaration wording,
+        please notify us via our
+        <a
+          href="{{ url_for('contact') }}"
+          style="color: #ea580c; font-weight: 600"
+          >Contact Page</a
+        >
+        so we can update the template promptly.
+      </p>
+
+      {% else %}
+      <h2 style="color: #0f2942; font-size: 1.25rem; margin: 0 0 10px">
+        1. What Are Cookies?
+      </h2>
+      <p style="margin-bottom: 18px">
+        Cookies are small text files stored by your web browser when you visit
+        websites. They help ensure smooth navigation, security, and session
+        stability.
+      </p>
+
+      <h2 style="color: #0f2942; font-size: 1.25rem; margin: 22px 0 10px">
+        2. How We Use Cookies
+      </h2>
+      <p style="margin-bottom: 18px">
+        Self Declaration Portal uses strictly necessary session cookies (such as
+        CSRF security tokens and flash alert states) required for safe form
+        submission and portal functionality. Public visitors do not need to log
+        in or accept tracking cookies to download or generate PDFs.
+      </p>
+
+      <h2 style="color: #0f2942; font-size: 1.25rem; margin: 22px 0 10px">
+        3. Managing Cookies
+      </h2>
+      <p style="margin: 0">
+        You can clear or block cookies anytime through your browser settings.
+        Please note that disabling essential session cookies may affect online
+        form submission security checks.
+      </p>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

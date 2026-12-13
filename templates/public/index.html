@@ -1,0 +1,1014 @@
+{% extends "base.html" %} {% block title %} Self-Declaration Formats{% endblock
+%} {% block extra_css %}
+<link
+  rel="stylesheet"
+  href="{{ url_for('static', filename='css/public_index.css') }}"
+/>
+<style>
+  .home-form-item {
+    cursor: pointer;
+    transition:
+      transform 0.18s ease,
+      box-shadow 0.18s ease,
+      border-color 0.18s ease;
+  }
+
+  .home-form-item:hover {
+    transform: translateY(-2px);
+  }
+</style>
+{% endblock %} {% block content %}
+<section class="hero-banner">
+  <svg
+    class="index-hero-deco-left"
+    viewBox="0 0 320 220"
+    fill="none"
+    aria-hidden="true"
+  >
+    <path d="M20 220V95h35V75h25V55h160v20h25v20h35v125H20Z" fill="#0f2942" />
+    <path
+      d="M115 220v-72c0-25 20-45 45-45s45 20 45 45v72h-90Z"
+      fill="#ffffff"
+    />
+    <path
+      d="M55 220v-52c0-12 10-22 22-22s22 10 22 22v52H55Zm166 0v-52c0-12 10-22 22-22s22 10 22 22v52h-44Z"
+      fill="#ffffff"
+    />
+    <circle cx="160" cy="40" r="14" fill="#ea580c" />
+  </svg>
+  <svg
+    class="index-hero-deco-right"
+    viewBox="0 0 380 260"
+    fill="none"
+    aria-hidden="true"
+  >
+    <path
+      d="M115 48l38-12 48 8 42-10 38 18 22 36-16 32-34 12-26 28-44 10-32 28-24-8-14-36-22-18 6-42 16-46Z"
+      fill="#93c5fd"
+      fill-opacity="0.45"
+    />
+    <path
+      d="M40 245C155 235 270 175 375 45"
+      stroke="url(#indexSaffronArc)"
+      stroke-width="14"
+      stroke-linecap="round"
+    />
+    <defs>
+      <linearGradient
+        id="indexSaffronArc"
+        x1="40"
+        y1="245"
+        x2="375"
+        y2="45"
+        gradientUnits="userSpaceOnUse"
+      >
+        <stop stop-color="#f97316" />
+        <stop offset="1" stop-color="#fdba74" stop-opacity="0.2" />
+      </linearGradient>
+    </defs>
+  </svg>
+  <div class="container hero-content">
+    <span class="hero-eyebrow"
+      ><span class="eyebrow-dot" aria-hidden="true"></span> FREE ONLINE
+      GOVERNMENT FORM FILLER &amp; PDF PORTAL</span
+    >
+    <h1>
+      Fill &amp; Download Self-Declaration Forms
+      <span class="hero-accent-text">Online in Seconds</span>
+    </h1>
+    <br />
+
+    <form
+      method="GET"
+      action="{{ url_for('index') }}"
+      class="hero-search"
+      id="heroSearchForm"
+    >
+      <label class="sr-only" for="universalSearch"
+        >Search declaration formats</label
+      >
+      <input
+        id="universalSearch"
+        type="search"
+        name="q"
+        value="{{ search_q }}"
+        placeholder='Type to filter instantly (e.g. "Income", "Maharashtra", "Caste")...'
+        autocomplete="off"
+      />
+      <button type="submit">
+        Search <span aria-hidden="true">&rarr;</span>
+      </button>
+    </form>
+
+    <div class="quick-searches" aria-label="Popular searches">
+      <span>Popular:</span>
+      <a
+        href="{{ url_for('index', q='Income') }}"
+        class="quick-search-pill"
+        data-query="Income"
+        >Income</a
+      >
+      <a
+        href="{{ url_for('index', q='Residence') }}"
+        class="quick-search-pill"
+        data-query="Residence"
+        >Residence</a
+      >
+      <a
+        href="{{ url_for('index', q='Caste') }}"
+        class="quick-search-pill"
+        data-query="Caste"
+        >Caste</a
+      >
+      <a
+        href="{{ url_for('index', q='Land Holding') }}"
+        class="quick-search-pill"
+        data-query="Land Holding"
+        >Land Holding</a
+      >
+    </div>
+
+    <form
+      method="GET"
+      action="{{ url_for('index') }}"
+      class="filter-bar hero-filter-bar"
+      id="liveFilterBar"
+      aria-label="Filter declaration formats"
+    >
+      <input type="hidden" name="q" value="{{ search_q }}" />
+      <label class="filter-item filter-item-state">
+        <span class="sr-only">State</span>
+        <select name="state_id" id="publicStateSelect" aria-label="State">
+          <option value="">All States</option>
+          {% for s in states %} {% set is_state = 'selected' if selected_state
+          is equalto s.id else '' %}
+          <option
+            value="{{ s.id }}"
+            data-name="{{ s.name | lower }}"
+            {{
+            is_state
+            }}
+          >
+            {{ s.name }}
+          </option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <label class="filter-item filter-item-department">
+        <span class="sr-only">Department</span>
+        <select name="dept_id" id="publicDeptSelect" aria-label="Department">
+          <option value="">All Departments</option>
+          {% for d in departments %} {% set is_dept = 'selected' if
+          selected_dept is equalto d.id else '' %}
+          <option
+            value="{{ d.id }}"
+            data-name="{{ d.name | lower }}"
+            {{
+            is_dept
+            }}
+          >
+            {{ d.name }}
+          </option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <label class="filter-item filter-item-language">
+        <span class="sr-only">Language</span>
+        <select name="language" id="publicLangSelect" aria-label="Language">
+          <option value="">All Languages</option>
+          {% for language in languages %} {% set is_lang = 'selected' if
+          selected_language is equalto language else '' %}
+          <option
+            value="{{ language }}"
+            data-name="{{ language | lower }}"
+            {{
+            is_lang
+            }}
+          >
+            {{ language }}
+          </option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <button type="submit" class="filter-submit">Filter</button>
+      {% set show_reset = '' if (search_q or selected_state or selected_dept or
+      selected_language) else 'style="display: none;"' %}
+      <a
+        href="{{ url_for('index') }}"
+        class="clear-filters"
+        id="liveResetBtn"
+        {{
+        show_reset
+        |
+        safe
+        }}
+        >Reset</a
+      >
+    </form>
+
+    <ul class="trust-row" aria-label="Why use this resource">
+      <li><span aria-hidden="true">✓</span> Free downloads</li>
+      <li><span aria-hidden="true">✓</span> No login required</li>
+      <li>
+        <span aria-hidden="true">✓</span> {{ total_verified_count }} standard
+        templates
+      </li>
+      <li><span aria-hidden="true">✓</span> Independent resource</li>
+    </ul>
+  </div>
+</section>
+
+<section
+  class="container forms-section"
+  id="formats-section"
+  aria-labelledby="formatsHeading"
+>
+  <div class="section-header" style="align-items: flex-end; gap: 16px">
+    <div>
+      <span class="section-kicker">Ready when you are</span>
+      <h2 id="formatsHeading">
+        Frequently needed formats
+        <span class="result-count" id="liveResultCount"
+          >({{ forms[:6]|length }})</span
+        >
+      </h2>
+    </div>
+
+    <a
+      href="{{ url_for('all_formats') }}"
+      class="view-all-schemes-btn"
+      style="height: 38px; white-space: nowrap"
+    >
+      Get All Formats <span aria-hidden="true">&rarr;</span>
+    </a>
+  </div>
+
+  {% if forms %}
+  <div class="forms-grid" id="homeFormsGrid">
+    {% for form in forms %} {% set hide_extra = 'style="display: none;"' if
+    (loop.index > 6 and not (search_q or selected_state or selected_dept or
+    selected_language)) else '' %}
+    <article
+      class="form-card home-form-item"
+      data-href="{{ url_for('form_detail', form_id=form.id) }}"
+      data-state="{{ form.state.name | lower if form.state else '' }}"
+      data-dept="{{ form.department.name | lower if form.department else '' }}"
+      data-lang="{{ form.language | lower if form.language else '' }}"
+      role="link"
+      tabindex="0"
+      aria-label="Open and edit {{ form.title }}"
+      {{
+      hide_extra
+      |
+      safe
+      }}
+    >
+      <div class="form-card-top">
+        <span class="document-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" focusable="false">
+            <path
+              d="M6 2.75h8l4.25 4.3v14.2H6a2 2 0 0 1-2-2v-14.5a2 2 0 0 1 2-2Z"
+            ></path>
+            <path d="M14 3v5h5M8 12h8M8 16h8"></path>
+          </svg>
+        </span>
+        <span class="department-tag">{{ form.department.name }}</span>
+      </div>
+      <h3 class="form-title">{{ form.title }}</h3>
+      <p class="form-desc">
+        {{ form.context_info[:150] ~ '...' if form.context_info and
+        form.context_info|length > 150 else (form.context_info or 'Official
+        self-declaration format, ready to fill and print.') }}
+      </p>
+      <div class="form-meta">
+        <span class="state-meta">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"></path>
+            <circle cx="12" cy="10" r="2"></circle>
+          </svg>
+          {{ form.state.name }}
+        </span>
+        <span class="format-badge">{{ form.language }} format</span>
+      </div>
+      <div class="form-actions">
+        <a
+          href="{{ url_for('form_detail', form_id=form.id) }}"
+          class="btn-details"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path
+              d="m14 5 5 5M4 20l4.3-.9L19 8.4a2.1 2.1 0 0 0-3-3L5.3 16.1 4 20Z"
+            ></path>
+          </svg>
+          Edit PDF
+        </a>
+        <a
+          href="{{ url_for('download_blank_pdf', form_id=form.id) }}"
+          class="btn-download"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          Download PDF
+        </a>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+
+  <div
+    class="empty-box"
+    id="liveEmptyBox"
+    style="display: none; margin-top: 12px"
+  >
+    <h3>No matching formats found</h3>
+    <p>
+      Try a different keyword or clear your filters to browse all verified
+      formats.
+    </p>
+    <button
+      type="button"
+      id="liveEmptyResetBtn"
+      class="btn-reset"
+      style="border: none; cursor: pointer"
+    >
+      View default formats
+    </button>
+  </div>
+  {% else %}
+  <div class="empty-box">
+    <h3>No matching formats found</h3>
+    <p>
+      Try a different search or clear your filters to browse all verified
+      formats.
+    </p>
+    <a href="{{ url_for('index') }}" class="btn-reset">View all formats</a>
+  </div>
+  {% endif %}
+</section>
+
+<section
+  class="container pdf-comparison-section"
+  aria-labelledby="pdfComparisonHeading"
+>
+  <header class="pdf-comparison-header">
+    <span class="section-kicker">• REAL PDF OUTPUT</span>
+    <h2 id="pdfComparisonHeading">Blank Format vs. Auto-Filled PDF</h2>
+    <p>
+      See how your photo, signature, and text are cleanly placed onto official
+      forms in seconds.
+    </p>
+
+    <div
+      class="comparison-language-switch"
+      role="group"
+      aria-label="Choose comparison language"
+    >
+      <button
+        type="button"
+        class="comparison-language-button is-active"
+        data-language="marathi"
+        aria-pressed="true"
+      >
+        मराठी (Marathi)
+      </button>
+      <button
+        type="button"
+        class="comparison-language-button"
+        data-language="english"
+        aria-pressed="false"
+      >
+        English
+      </button>
+    </div>
+  </header>
+
+  <div
+    class="pdf-comparison"
+    aria-label="Blank and auto-filled form comparison"
+  >
+    <article
+      class="comparison-card comparison-before-card"
+      aria-labelledby="blankFormLabel"
+    >
+      <span
+        class="comparison-card-label comparison-badge-before"
+        id="blankFormLabel"
+        >1. Blank Official Format</span
+      >
+      <img
+        class="comparison-image comparison-before"
+        src="{{ url_for('static', filename='images/blank-marathi.png') }}"
+        data-marathi-src="{{ url_for('static', filename='images/blank-marathi.png') }}"
+        data-english-src="{{ url_for('static', filename='images/blank-english.png') }}"
+        alt="Blank Marathi official form"
+        data-marathi-alt="Blank Marathi official form"
+        data-english-alt="Blank English official form"
+      />
+    </article>
+
+    <div class="comparison-transform" aria-hidden="true">
+      <span class="comparison-transform-icon">
+        <svg viewBox="0 0 24 24" focusable="false">
+          <path d="M5 12h14m-6-6 6 6-6 6"></path>
+        </svg>
+      </span>
+      <span class="comparison-transform-caption">Auto-Filled</span>
+    </div>
+
+    <article
+      class="comparison-card comparison-after-card"
+      aria-labelledby="filledFormLabel"
+    >
+      <span
+        class="comparison-card-label comparison-badge-after"
+        id="filledFormLabel"
+        >✓ 2. Filled PDF (Ready to Print)</span
+      >
+      <img
+        class="comparison-image comparison-after"
+        src="{{ url_for('static', filename='images/filled-marathi.png') }}"
+        data-marathi-src="{{ url_for('static', filename='images/filled-marathi.png') }}"
+        data-english-src="{{ url_for('static', filename='images/filled-english.png') }}"
+        alt="Auto-filled Marathi self-declaration form"
+        data-marathi-alt="Auto-filled Marathi self-declaration form"
+        data-english-alt="Auto-filled English self-declaration form"
+      />
+    </article>
+  </div>
+
+  <div class="comparison-cta">
+    <a href="#formats-section"
+      >Try Filling a Form Now <span aria-hidden="true">→</span></a
+    >
+  </div>
+</section>
+
+<section class="how-section" aria-labelledby="howHeading">
+  <div class="container how-section-inner">
+    <div class="how-copy">
+      <span class="section-kicker">How it works</span>
+      <h2 id="howHeading">From search to print-ready PDF</h2>
+      <ol class="how-steps" aria-label="Steps to create a print-ready PDF">
+        <li>
+          <button
+            type="button"
+            class="how-step is-active"
+            data-preview-step="1"
+            aria-pressed="true"
+          >
+            <span class="how-step-number" aria-hidden="true">01</span>
+            <span class="step-icon step-icon-orange" aria-hidden="true">
+              <svg viewBox="0 0 24 24" focusable="false">
+                <circle cx="10.8" cy="10.8" r="6.8"></circle>
+                <path d="m16 16 4.5 4.5M8 10.8h5.6M10.8 8v5.6"></path>
+              </svg>
+            </span>
+            <span class="how-step-copy">
+              <strong>Find your format</strong>
+              <small
+                >Search verified forms by purpose, state, or department.</small
+              >
+            </span>
+          </button>
+        </li>
+        <li>
+          <button
+            type="button"
+            class="how-step"
+            data-preview-step="2"
+            aria-pressed="false"
+          >
+            <span class="how-step-number" aria-hidden="true">02</span>
+            <span class="step-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" focusable="false">
+                <path
+                  d="M6 3.5h8l4 4v13H6a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2Z"
+                ></path>
+                <path d="M14 4v4h4M8 13h8M8 16.5h6"></path>
+              </svg>
+            </span>
+            <span class="how-step-copy">
+              <strong>Fill it in online</strong>
+              <small
+                >Enter your details in Marathi or English, and attach a photo or
+                signature when required.</small
+              >
+            </span>
+          </button>
+        </li>
+        <li>
+          <button
+            type="button"
+            class="how-step"
+            data-preview-step="3"
+            aria-pressed="false"
+          >
+            <span class="how-step-number" aria-hidden="true">03</span>
+            <span class="step-icon step-icon-orange" aria-hidden="true">
+              <svg viewBox="0 0 24 24" focusable="false">
+                <path d="M12 3v11m0 0 4-4m-4 4-4-4M5 16v4h14v-4"></path>
+              </svg>
+            </span>
+            <span class="how-step-copy">
+              <strong>Download your PDF</strong>
+              <small
+                >Generate a completed, ready-to-print PDF in seconds.</small
+              >
+            </span>
+          </button>
+        </li>
+      </ol>
+    </div>
+
+    <div
+      class="document-preview"
+      aria-label="Interactive example self-declaration document preview"
+    >
+      <div class="preview-sheet">
+        <div
+          class="preview-part preview-header is-highlighted"
+          data-preview-part="1"
+        >
+          <div class="preview-topline">
+            <span class="preview-emblem" aria-hidden="true">SG</span>
+            <span class="preview-header-label">SELF-DECLARATION FORM</span>
+          </div>
+          <span class="preview-title-badge">INCOME CERTIFICATE</span>
+          <div class="preview-title-line"></div>
+          <div class="preview-subtitle-line"></div>
+        </div>
+
+        <div class="preview-part preview-details" data-preview-part="2">
+          <div class="preview-field">
+            <span>नाव / Name</span>
+            <strong>आरती देशमुख</strong>
+          </div>
+          <div class="preview-field">
+            <span>उद्देश / Purpose</span>
+            <strong>उत्पन्न प्रमाणपत्र</strong>
+          </div>
+          <div class="preview-field">
+            <span>Place / Date</span>
+            <strong>Pune · 27 Nov 2026</strong>
+          </div>
+          <div class="preview-attachments">
+            <div class="preview-photo">
+              <span>PHOTO</span>
+              <strong>AD</strong>
+            </div>
+            <div class="preview-signature">
+              <span>Signature</span>
+              <svg
+                width="72"
+                height="26"
+                viewBox="0 0 120 40"
+                fill="none"
+                stroke="#0f2942"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path
+                  d="M5 29c7-8 10-16 13-15 4 1-2 16 2 17 4 1 10-17 14-16 4 1-3 15-1 16 3 2 8-8 12-8 4 0-1 8 2 9 3 1 6-7 11-7 5 0 5 9 12 9 7 0 10-6 16-6 7 0 10 5 16 3"
+                />
+              </svg>
+              <i></i>
+            </div>
+          </div>
+        </div>
+
+        <div class="preview-part preview-output" data-preview-part="3">
+          <span class="preview-ready-stamp">
+            <span aria-hidden="true">✓</span> VERIFIED · READY TO PRINT
+          </span>
+          <div class="preview-download-bar">
+            <span>Completed PDF</span>
+            <strong>Download <span aria-hidden="true">↓</span></strong>
+          </div>
+        </div>
+      </div>
+      <span class="preview-caption"
+        >Choose a step to preview your completed PDF.</span
+      >
+    </div>
+  </div>
+</section>
+
+<section class="home-schemes-strip" aria-labelledby="homeSchemesHeading">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <span class="section-kicker">• WELFARE &amp; YOJANA DIRECTORY</span>
+        <h2 id="homeSchemesHeading">
+          Popular Government Schemes (शासकीय योजना)
+        </h2>
+      </div>
+      <a href="{{ url_for('all_schemes') }}" class="view-all-schemes-btn">
+        View All Schemes <span aria-hidden="true">&rarr;</span>
+      </a>
+    </div>
+
+    <div class="home-schemes-grid">
+      <a
+        href="{{ url_for('all_schemes', scheme='ladki-bahin') }}"
+        class="home-scheme-card"
+      >
+        <span class="scheme-card-category">Women Welfare</span>
+        <span class="scheme-card-title"
+          >मुख्यमंत्री माझी लाडकी बहीण योजना (Majhi Ladki Bahin)</span
+        >
+        <span class="scheme-card-footer">
+          <span>View Required Forms</span>
+          <span class="scheme-card-arrow" aria-hidden="true">&rarr;</span>
+        </span>
+      </a>
+
+      <a
+        href="{{ url_for('all_schemes', scheme='pm-kisan') }}"
+        class="home-scheme-card"
+      >
+        <span class="scheme-card-category is-emerald">Agriculture</span>
+        <span class="scheme-card-title"
+          >PM-Kisan व नमो शेतकरी महासन्मान निधी योजना</span
+        >
+        <span class="scheme-card-footer">
+          <span>View Required Forms</span>
+          <span class="scheme-card-arrow" aria-hidden="true">&rarr;</span>
+        </span>
+      </a>
+
+      <a
+        href="{{ url_for('all_schemes', scheme='mahadbt') }}"
+        class="home-scheme-card"
+      >
+        <span class="scheme-card-category is-emerald">Education</span>
+        <span class="scheme-card-title"
+          >MahaDBT Post-Matric शिष्यवृत्ती व EBC सवलत योजना</span
+        >
+        <span class="scheme-card-footer">
+          <span>View Required Forms</span>
+          <span class="scheme-card-arrow" aria-hidden="true">&rarr;</span>
+        </span>
+      </a>
+
+      <a
+        href="{{ url_for('all_schemes', scheme='pmay') }}"
+        class="home-scheme-card"
+      >
+        <span class="scheme-card-category">Housing</span>
+        <span class="scheme-card-title"
+          >प्रधानमंत्री आवास योजना (PMAY) व रमाई घरकुल योजना</span
+        >
+        <span class="scheme-card-footer">
+          <span>View Required Forms</span>
+          <span class="scheme-card-arrow" aria-hidden="true">&rarr;</span>
+        </span>
+      </a>
+
+      <a
+        href="{{ url_for('all_schemes', scheme='fasal-bima') }}"
+        class="home-scheme-card"
+      >
+        <span class="scheme-card-category is-emerald">Agriculture</span>
+        <span class="scheme-card-title"
+          >प्रधानमंत्री पीक विमा योजना (PM Fasal Bima)</span
+        >
+        <span class="scheme-card-footer">
+          <span>View Required Forms</span>
+          <span class="scheme-card-arrow" aria-hidden="true">&rarr;</span>
+        </span>
+      </a>
+
+      <a
+        href="{{ url_for('all_schemes', scheme='mjpjay') }}"
+        class="home-scheme-card"
+      >
+        <span class="scheme-card-category is-emerald">Healthcare</span>
+        <span class="scheme-card-title"
+          >महात्मा ज्योतिबा फुले जन आरोग्य व आयुष्मान भारत योजना</span
+        >
+        <span class="scheme-card-footer">
+          <span>View Required Forms</span>
+          <span class="scheme-card-arrow" aria-hidden="true">&rarr;</span>
+        </span>
+      </a>
+
+      <a
+        href="{{ url_for('all_schemes', scheme='niradhar') }}"
+        class="home-scheme-card"
+      >
+        <span class="scheme-card-category">Pension</span>
+        <span class="scheme-card-title"
+          >संजय गांधी निराधार अनुदान व श्रावणबाळ पेन्शन योजना</span
+        >
+        <span class="scheme-card-footer">
+          <span>View Required Forms</span>
+          <span class="scheme-card-arrow" aria-hidden="true">&rarr;</span>
+        </span>
+      </a>
+
+      <a
+        href="{{ url_for('all_schemes', scheme='lek-annapurna') }}"
+        class="home-scheme-card"
+      >
+        <span class="scheme-card-category is-emerald">Women Welfare</span>
+        <span class="scheme-card-title"
+          >लेक लाडकी योजना व मुख्यमंत्री अन्नपूर्णा योजना</span
+        >
+        <span class="scheme-card-footer">
+          <span>View Required Forms</span>
+          <span class="scheme-card-arrow" aria-hidden="true">&rarr;</span>
+        </span>
+      </a>
+
+      <a
+        href="{{ url_for('all_schemes', scheme='solar-pump') }}"
+        class="home-scheme-card"
+      >
+        <span class="scheme-card-category is-emerald">Agriculture</span>
+        <span class="scheme-card-title"
+          >मागेल त्याला सौर कृषी पंप व शेततळे योजना</span
+        >
+        <span class="scheme-card-footer">
+          <span>View Required Forms</span>
+          <span class="scheme-card-arrow" aria-hidden="true">&rarr;</span>
+        </span>
+      </a>
+    </div>
+  </div>
+</section>
+
+<section class="container faq-section" aria-labelledby="faqHeading">
+  <div class="section-heading">
+    <span class="section-kicker">Good to know</span>
+    <h2 id="faqHeading">Common questions</h2>
+  </div>
+  <div class="faq-list">
+    <details class="faq-item">
+      <summary>What is a self-declaration?</summary>
+      <p>
+        A self-declaration is a written statement where you declare information
+        about yourself or your circumstances. The receiving authority may
+        specify the format and supporting documents required.
+      </p>
+    </details>
+    <details class="faq-item">
+      <summary>Are these government-issued forms?</summary>
+      <p>
+        No. Self Declaration Portal is an independent resource that provides
+        standard formats for reference. It is not affiliated with or endorsed by
+        any government body. Please confirm the current requirements with the
+        relevant authority before submitting a declaration.
+      </p>
+    </details>
+    <details class="faq-item">
+      <summary>Do I need to pay or create an account?</summary>
+      <p>
+        No. You can browse and download the available formats for free, without
+        creating an account.
+      </p>
+    </details>
+    <details class="faq-item">
+      <summary>Do I need stamp paper?</summary>
+      <p>
+        Requirements vary depending on the declaration and the authority
+        receiving it. Check with the relevant office to confirm whether stamp
+        paper, notarization, or any other formalities are required.
+      </p>
+    </details>
+  </div>
+</section>
+{% endblock %} {% block extra_js %}
+<script>
+  (() => {
+    const MAX_DEFAULT_HOME_CARDS = 6;
+    const searchInput = document.getElementById("universalSearch");
+    const heroSearchForm = document.getElementById("heroSearchForm");
+    const stateSelect = document.getElementById("publicStateSelect");
+    const deptSelect = document.getElementById("publicDeptSelect");
+    const langSelect = document.getElementById("publicLangSelect");
+    const filterBar = document.getElementById("liveFilterBar");
+    const resetBtn = document.getElementById("liveResetBtn");
+    const emptyResetBtn = document.getElementById("liveEmptyResetBtn");
+    const cards = document.querySelectorAll(".home-form-item");
+    const countEl = document.getElementById("liveResultCount");
+    const emptyBox = document.getElementById("liveEmptyBox");
+    const formatsSection = document.getElementById("formats-section");
+    const quickPills = document.querySelectorAll(".quick-search-pill");
+
+    cards.forEach((card) => {
+      const targetUrl = card.dataset.href;
+      if (!targetUrl) return;
+
+      card.addEventListener("click", (e) => {
+        if (e.target.closest("a, button")) return;
+        window.location.href = targetUrl;
+      });
+
+      card.addEventListener("keydown", (e) => {
+        if (e.target !== card) return;
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          window.location.href = targetUrl;
+        }
+      });
+    });
+
+    function getSelectedOptionName(selectEl) {
+      if (!selectEl || !selectEl.value) return "";
+      const opt = selectEl.options[selectEl.selectedIndex];
+      return (opt ? opt.dataset.name || opt.textContent : "")
+        .trim()
+        .toLowerCase();
+    }
+
+    function applyLiveFilters() {
+      if (!cards.length) return;
+      const query = (searchInput ? searchInput.value : "").trim().toLowerCase();
+      const selectedState = getSelectedOptionName(stateSelect);
+      const selectedDept = getSelectedOptionName(deptSelect);
+      const selectedLang = getSelectedOptionName(langSelect);
+
+      const hasActiveFilter = Boolean(
+        query || selectedState || selectedDept || selectedLang,
+      );
+      let visibleCount = 0;
+
+      cards.forEach((card) => {
+        const text = card.textContent.toLowerCase();
+        const cardState = (card.dataset.state || "").toLowerCase();
+        const cardDept = (card.dataset.dept || "").toLowerCase();
+        const cardLang = (card.dataset.lang || "").toLowerCase();
+
+        const matchesQuery = !query || text.includes(query);
+        const matchesState = !selectedState || cardState === selectedState;
+        const matchesDept = !selectedDept || cardDept === selectedDept;
+        const matchesLang = !selectedLang || cardLang === selectedLang;
+
+        const isMatch =
+          matchesQuery && matchesState && matchesDept && matchesLang;
+
+        if (
+          isMatch &&
+          (hasActiveFilter || visibleCount < MAX_DEFAULT_HOME_CARDS)
+        ) {
+          card.style.display = "flex";
+          visibleCount++;
+        } else {
+          card.style.display = "none";
+        }
+      });
+
+      if (countEl) countEl.textContent = `(${visibleCount})`;
+      if (emptyBox)
+        emptyBox.style.display = visibleCount === 0 ? "block" : "none";
+      if (resetBtn)
+        resetBtn.style.display = hasActiveFilter ? "inline-flex" : "none";
+    }
+
+    if (searchInput && cards.length) {
+      searchInput.addEventListener("input", applyLiveFilters);
+    }
+
+    if (heroSearchForm && cards.length) {
+      heroSearchForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        applyLiveFilters();
+        if (formatsSection) {
+          formatsSection.scrollIntoView({ behavior: "smooth" });
+        }
+      });
+    }
+
+    [stateSelect, deptSelect, langSelect].forEach((sel) => {
+      if (sel && cards.length) {
+        sel.addEventListener("change", applyLiveFilters);
+      }
+    });
+
+    if (filterBar && cards.length) {
+      filterBar.addEventListener("submit", (e) => {
+        e.preventDefault();
+        applyLiveFilters();
+        if (formatsSection) {
+          formatsSection.scrollIntoView({ behavior: "smooth" });
+        }
+      });
+    }
+
+    quickPills.forEach((pill) => {
+      pill.addEventListener("click", (e) => {
+        if (!cards.length || !searchInput) return;
+        e.preventDefault();
+        searchInput.value = pill.dataset.query || "";
+        applyLiveFilters();
+        if (formatsSection) {
+          formatsSection.scrollIntoView({ behavior: "smooth" });
+        }
+      });
+    });
+
+    function clearAllLiveFilters(e) {
+      if (!cards.length) return;
+      e.preventDefault();
+      if (searchInput) searchInput.value = "";
+      if (stateSelect) stateSelect.value = "";
+      if (deptSelect) deptSelect.value = "";
+      if (langSelect) langSelect.value = "";
+      applyLiveFilters();
+    }
+
+    if (resetBtn) resetBtn.addEventListener("click", clearAllLiveFilters);
+    if (emptyResetBtn)
+      emptyResetBtn.addEventListener("click", clearAllLiveFilters);
+
+    const comparison = document.querySelector(".pdf-comparison");
+    if (!comparison) return;
+
+    const beforeImage = comparison.querySelector(".comparison-before");
+    const afterImage = comparison.querySelector(".comparison-after");
+    const languageButtons = document.querySelectorAll(
+      ".comparison-language-button",
+    );
+    let languageChangeId = 0;
+
+    languageButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        const language = button.dataset.language;
+        const changeId = ++languageChangeId;
+        comparison.classList.add("is-switching");
+
+        languageButtons.forEach((item) => {
+          const isActive = item === button;
+          item.classList.toggle("is-active", isActive);
+          item.setAttribute("aria-pressed", String(isActive));
+        });
+
+        window.requestAnimationFrame(() => {
+          if (changeId !== languageChangeId) return;
+          beforeImage.src = beforeImage.dataset[`${language}Src`];
+          beforeImage.alt = beforeImage.dataset[`${language}Alt`];
+          afterImage.src = afterImage.dataset[`${language}Src`];
+          afterImage.alt = afterImage.dataset[`${language}Alt`];
+
+          window.requestAnimationFrame(() => {
+            if (changeId === languageChangeId)
+              comparison.classList.remove("is-switching");
+          });
+        });
+      });
+    });
+
+    const ctaLink = document.querySelector(".comparison-cta a");
+    if (ctaLink && formatsSection) {
+      ctaLink.addEventListener("click", (event) => {
+        event.preventDefault();
+        const behavior = window.matchMedia("(prefers-reduced-motion: reduce)")
+          .matches
+          ? "auto"
+          : "smooth";
+        formatsSection.scrollIntoView({ behavior });
+      });
+    }
+  })();
+
+  (() => {
+    const section = document.querySelector(".how-section");
+    const preview = section?.querySelector(".document-preview");
+    if (!section || !preview) return;
+
+    const steps = section.querySelectorAll(".how-step");
+    const previewParts = section.querySelectorAll("[data-preview-part]");
+
+    function activateStep(button) {
+      const step = button.dataset.previewStep;
+
+      steps.forEach((item) => {
+        const isActive = item === button;
+        item.classList.toggle("is-active", isActive);
+        item.setAttribute("aria-pressed", String(isActive));
+      });
+
+      previewParts.forEach((part) => {
+        part.classList.toggle(
+          "is-highlighted",
+          part.dataset.previewPart === step,
+        );
+      });
+    }
+
+    steps.forEach((button) => {
+      button.addEventListener("pointerenter", () => activateStep(button));
+      button.addEventListener("focus", () => activateStep(button));
+      button.addEventListener("click", () => activateStep(button));
+    });
+  })();
+</script>
+{% endblock %}

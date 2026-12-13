@@ -1,0 +1,90 @@
+{% extends "base.html" %} {% block title %}Manage States & Departments -
+Self-Declaration {% endblock %} {% block extra_css %}
+<link
+  rel="stylesheet"
+  href="{{ url_for('static', filename='css/superadmin_masters.css') }}"
+/>
+{% endblock %} {% block content %}
+<div class="container">
+  <div class="page-header">
+    <h1>States & Departments Master</h1>
+    <p>Configure states and government departments for categorizing forms</p>
+  </div>
+
+  <div class="masters-forms-grid">
+    <div class="card">
+      <h3>+ Add New State</h3>
+      <form method="POST" action="{{ url_for('superadmin_masters') }}">
+        <input type="hidden" name="action" value="add_state" />
+        <div class="form-row">
+          <div class="form-group">
+            <label>State Name</label>
+            <input
+              type="text"
+              name="state_name"
+              placeholder="e.g. Gujarat"
+              required
+            />
+          </div>
+          <div class="form-group code-input">
+            <label>Code</label>
+            <input
+              type="text"
+              name="state_code"
+              placeholder="GJ"
+              maxlength="5"
+              required
+            />
+          </div>
+        </div>
+        <button type="submit" class="btn-save">Add State</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h3>+ Add Department</h3>
+      <form method="POST" action="{{ url_for('superadmin_masters') }}">
+        <input type="hidden" name="action" value="add_dept" />
+        <div class="form-row">
+          <div class="form-group">
+            <label>Select State</label>
+            <select name="state_id" required>
+              {% for s in states %}
+              <option value="{{ s.id }}">{{ s.name }} ({{ s.code }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Department Name</label>
+            <input
+              type="text"
+              name="dept_name"
+              placeholder="e.g. Municipal Corporation"
+              required
+            />
+          </div>
+        </div>
+        <button type="submit" class="btn-save">Add Department</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="states-list">
+    {% for s in states %}
+    <div class="state-box">
+      <div class="state-title">
+        <h3>{{ s.name }} <span class="code-badge">{{ s.code }}</span></h3>
+        <span>{{ s.departments|length }} Departments</span>
+      </div>
+      <div class="dept-chips">
+        {% if s.departments %} {% for d in s.departments %}
+        <span class="chip">{{ d.name }}</span>
+        {% endfor %} {% else %}
+        <p class="no-dept">No departments added yet.</p>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

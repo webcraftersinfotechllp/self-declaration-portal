@@ -1,0 +1,537 @@
+{% extends "base.html" %} {% block extra_css %}
+<link
+  rel="stylesheet"
+  href="{{ url_for('static', filename='css/public_index.css') }}"
+/>
+{% endblock %} {% block content %}
+<!-- Hero Banner -->
+<section
+  class="hero-section"
+  style="
+    padding: 52px 0 44px;
+    background: linear-gradient(180deg, #fff8f3 0%, #eef7f3 100%);
+    border-bottom: 1px solid #e2ece7;
+  "
+>
+  <div
+    class="container"
+    style="
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 0 20px;
+      text-align: center;
+    "
+  >
+    <span
+      style="
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        color: #c2410c;
+        background: #ffedd5;
+        border: 1px solid #fed7aa;
+        padding: 5px 14px;
+        border-radius: 20px;
+        margin-bottom: 14px;
+      "
+    >
+      <span
+        style="width: 6px; height: 6px; border-radius: 50%; background: #ea580c"
+      ></span>
+      HELP &amp; FORM REQUESTS
+    </span>
+    <h1
+      style="
+        font-size: 2.25rem;
+        font-weight: 800;
+        color: #0f2942;
+        margin: 0 0 12px;
+      "
+    >
+      Get in Touch With Us
+    </h1>
+    <p
+      style="
+        font-size: 1.02rem;
+        color: #475569;
+        max-width: 600px;
+        margin: 0 auto;
+        line-height: 1.6;
+      "
+    >
+      Need a specific self-declaration format added, found a layout issue, or
+      have a general query? Send us a message and our team will respond
+      promptly.
+    </p>
+  </div>
+</section>
+
+<!-- Contact Grid -->
+<section style="background: #ffffff; padding: 60px 0 76px">
+  <div
+    class="container"
+    style="max-width: 1040px; margin: 0 auto; padding: 0 20px"
+  >
+    <div
+      style="
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        gap: 36px;
+        align-items: start;
+      "
+    >
+      <!-- Left: Direct Contact Info Cards -->
+      <div style="display: flex; flex-direction: column; gap: 18px">
+        <div
+          style="
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 22px;
+            background: #f8fafc;
+          "
+        >
+          <div style="display: flex; gap: 14px; align-items: flex-start">
+            <div
+              style="
+                width: 42px;
+                height: 42px;
+                border-radius: 10px;
+                background: #fff7ed;
+                color: #ea580c;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                flex-shrink: 0;
+              "
+            >
+              <svg
+                viewBox="0 0 24 24"
+                width="20"
+                height="20"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path
+                  d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"
+                ></path>
+                <polyline points="22,6 12,13 2,6"></polyline>
+              </svg>
+            </div>
+            <div>
+              <h3
+                style="
+                  font-size: 1.02rem;
+                  font-weight: 700;
+                  color: #0f2942;
+                  margin: 0 0 4px;
+                "
+              >
+                Email Support
+              </h3>
+              <p style="font-size: 0.86rem; color: #64748b; margin: 0 0 8px">
+                For technical assistance or template corrections:
+              </p>
+              <a
+                href="mailto:admin@selfdeclaration.in"
+                style="
+                  color: #ea580c;
+                  font-weight: 700;
+                  font-size: 0.92rem;
+                  text-decoration: none;
+                "
+              >
+                admin@selfdeclaration.in
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div
+          style="
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 22px;
+            background: #f8fafc;
+          "
+        >
+          <div style="display: flex; gap: 14px; align-items: flex-start">
+            <div
+              style="
+                width: 42px;
+                height: 42px;
+                border-radius: 10px;
+                background: #eef7f3;
+                color: #115e59;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                flex-shrink: 0;
+              "
+            >
+              <svg
+                viewBox="0 0 24 24"
+                width="20"
+                height="20"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path
+                  d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"
+                ></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="12" y1="18" x2="12" y2="12"></line>
+                <line x1="9" y1="15" x2="15" y2="15"></line>
+              </svg>
+            </div>
+            <div>
+              <h3
+                style="
+                  font-size: 1.02rem;
+                  font-weight: 700;
+                  color: #0f2942;
+                  margin: 0 0 4px;
+                "
+              >
+                Request a New Form Format
+              </h3>
+              <p
+                style="
+                  font-size: 0.86rem;
+                  color: #64748b;
+                  margin: 0;
+                  line-height: 1.55;
+                "
+              >
+                Can't find a specific Maharashtra GR or department
+                self-declaration format? Mention the form name in the message
+                box and we will add it.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div
+          style="
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 22px;
+            background: #f8fafc;
+          "
+        >
+          <div style="display: flex; gap: 14px; align-items: flex-start">
+            <div
+              style="
+                width: 42px;
+                height: 42px;
+                border-radius: 10px;
+                background: #fff7ed;
+                color: #ea580c;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                flex-shrink: 0;
+              "
+            >
+              <svg
+                viewBox="0 0 24 24"
+                width="20"
+                height="20"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+              </svg>
+            </div>
+            <div>
+              <h3
+                style="
+                  font-size: 1.02rem;
+                  font-weight: 700;
+                  color: #0f2942;
+                  margin: 0 0 4px;
+                "
+              >
+                Response Time
+              </h3>
+              <p
+                style="
+                  font-size: 0.86rem;
+                  color: #64748b;
+                  margin: 0;
+                  line-height: 1.55;
+                "
+              >
+                Monday to Saturday, 10:00 AM – 6:00 PM IST. Most queries and
+                format requests are reviewed within 24–48 hours.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Contact Form Card -->
+      <div
+        style="
+          background: #ffffff;
+          border: 1px solid #e2e8f0;
+          border-top: 4px solid #ea580c;
+          border-radius: 16px;
+          padding: 30px;
+          box-shadow: 0 12px 30px rgba(15, 41, 66, 0.06);
+        "
+      >
+        {% if submitted %}
+        <div
+          style="
+            background: #eef7f3;
+            border: 1px solid #a7f3d0;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+          "
+        >
+          <div
+            style="
+              width: 46px;
+              height: 46px;
+              border-radius: 50%;
+              background: #115e59;
+              color: #ffffff;
+              display: inline-flex;
+              align-items: center;
+              justify-content: center;
+              margin-bottom: 12px;
+            "
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width="22"
+              height="22"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+          </div>
+          <h3 style="color: #0f2942; font-size: 1.2rem; margin: 0 0 6px">
+            Message Sent Successfully
+          </h3>
+          <p style="color: #475569; font-size: 0.9rem; margin: 0 0 16px">
+            Thank you for reaching out. We have received your message and will
+            get back to you soon.
+          </p>
+          <a
+            href="{{ url_for('contact') }}"
+            style="
+              display: inline-block;
+              background: #ea580c;
+              color: #ffffff;
+              padding: 9px 18px;
+              border-radius: 8px;
+              font-weight: 600;
+              font-size: 0.88rem;
+              text-decoration: none;
+            "
+          >
+            Send Another Message
+          </a>
+        </div>
+        {% else %}
+        <h2
+          style="
+            font-size: 1.35rem;
+            font-weight: 800;
+            color: #0f2942;
+            margin: 0 0 6px;
+          "
+        >
+          Send Us a Message
+        </h2>
+        <p style="font-size: 0.88rem; color: #64748b; margin: 0 0 22px">
+          Fill out the details below and we will assist you shortly.
+        </p>
+
+        <form
+          action="{{ url_for('contact') }}"
+          method="POST"
+          style="display: flex; flex-direction: column; gap: 16px"
+        >
+          <div>
+            <label
+              style="
+                display: block;
+                font-size: 0.85rem;
+                font-weight: 600;
+                color: #0f2942;
+                margin-bottom: 6px;
+              "
+              >Your Full Name <span style="color: #dc2626">*</span></label
+            >
+            <input
+              type="text"
+              name="name"
+              required
+              minlength="2"
+              maxlength="80"
+              pattern="[A-Za-z\u0900-\u097F.'\-]+(?: [A-Za-z\u0900-\u097F.'\-]+)*"
+              title="Please enter a valid name using letters only (numbers or special symbols are not allowed)."
+              oninput="
+                this.value = this.value.replace(
+                  /[^A-Za-z\u0900-\u097F.'\- ]+/g,
+                  '',
+                )
+              "
+              placeholder="e.g. Rahul Patil"
+              style="
+                width: 100%;
+                box-sizing: border-box;
+                height: 42px;
+                padding: 0 14px;
+                border-radius: 8px;
+                border: 1px solid #cbd5e1;
+                font-size: 0.92rem;
+                color: #0f2942;
+              "
+            />
+          </div>
+
+          <div>
+            <label
+              style="
+                display: block;
+                font-size: 0.85rem;
+                font-weight: 600;
+                color: #0f2942;
+                margin-bottom: 6px;
+              "
+              >Email Address <span style="color: #dc2626">*</span></label
+            >
+            <input
+              type="email"
+              name="email"
+              required
+              placeholder="e.g. rahul@example.com"
+              style="
+                width: 100%;
+                box-sizing: border-box;
+                height: 42px;
+                padding: 0 14px;
+                border-radius: 8px;
+                border: 1px solid #cbd5e1;
+                font-size: 0.92rem;
+                color: #0f2942;
+              "
+            />
+          </div>
+
+          <div>
+            <label
+              style="
+                display: block;
+                font-size: 0.85rem;
+                font-weight: 600;
+                color: #0f2942;
+                margin-bottom: 6px;
+              "
+              >Topic</label
+            >
+            <select
+              name="subject"
+              style="
+                width: 100%;
+                box-sizing: border-box;
+                height: 42px;
+                padding: 0 14px;
+                border-radius: 8px;
+                border: 1px solid #cbd5e1;
+                font-size: 0.92rem;
+                color: #0f2942;
+                background: #ffffff;
+              "
+            >
+              <option value="General Inquiry">
+                General Question / Feedback
+              </option>
+              <option value="New Form Request">
+                Request a New Self-Declaration Format
+              </option>
+              <option value="PDF Alignment / Bug">
+                Report a PDF Formatting Issue
+              </option>
+            </select>
+          </div>
+
+          <div>
+            <label
+              style="
+                display: block;
+                font-size: 0.85rem;
+                font-weight: 600;
+                color: #0f2942;
+                margin-bottom: 6px;
+              "
+              >Message / Form Details
+              <span style="color: #dc2626">*</span></label
+            >
+            <textarea
+              name="message"
+              rows="4"
+              required
+              placeholder="Describe your query or the exact name of the self-declaration format you need..."
+              style="
+                width: 100%;
+                box-sizing: border-box;
+                padding: 12px 14px;
+                border-radius: 8px;
+                border: 1px solid #cbd5e1;
+                font-size: 0.92rem;
+                color: #0f2942;
+                font-family: inherit;
+                resize: vertical;
+              "
+            ></textarea>
+          </div>
+
+          <button
+            type="submit"
+            style="
+              height: 44px;
+              border: none;
+              border-radius: 10px;
+              background: #ea580c;
+              color: #ffffff;
+              font-size: 0.95rem;
+              font-weight: 700;
+              cursor: pointer;
+              box-shadow: 0 6px 16px rgba(234, 88, 12, 0.25);
+            "
+          >
+            Send Message &rarr;
+          </button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

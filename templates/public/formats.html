@@ -1,0 +1,417 @@
+{% extends "base.html" %} {% block title %}All Self-Declaration Formats —
+Self-Declaration{% endblock %} {% block extra_css %}
+<link
+  rel="stylesheet"
+  href="{{ url_for('static', filename='css/public_index.css') }}"
+/>
+<style>
+  .all-format-item {
+    cursor: pointer;
+    transition:
+      transform 0.18s ease,
+      box-shadow 0.18s ease,
+      border-color 0.18s ease;
+  }
+
+  .all-format-item:hover {
+    transform: translateY(-2px);
+  }
+</style>
+{% endblock %} {% block content %}
+<section class="hero-banner" style="padding: 48px 0 40px">
+  <div class="container hero-content">
+    <span class="hero-eyebrow">
+      <span class="eyebrow-dot" aria-hidden="true"></span> COMPLETE DIRECTORY
+    </span>
+    <h1 style="font-size: 2.2rem; margin-bottom: 12px">
+      All Self-Declaration <span class="hero-accent-text">Formats</span>
+    </h1>
+    <p style="margin-bottom: 24px">
+      Browse, filter, edit online, or download verified blank self-declaration
+      PDFs in Marathi and English.
+    </p>
+
+    <form
+      action="{{ url_for('all_formats') }}"
+      method="GET"
+      class="hero-search"
+      id="allFormatsSearchForm"
+      style="max-width: 640px"
+    >
+      <label class="sr-only" for="formatsSearchInput"
+        >Search declaration formats</label
+      >
+      <input
+        id="formatsSearchInput"
+        type="search"
+        name="q"
+        value="{{ q or '' }}"
+        placeholder="Search by form name, state, or purpose..."
+        autocomplete="off"
+      />
+      <button type="submit">
+        Search <span aria-hidden="true">&rarr;</span>
+      </button>
+    </form>
+  </div>
+</section>
+
+<section
+  class="formats-section"
+  id="all-formats-section"
+  style="background: #ffffff; padding: 48px 20px 72px"
+>
+  <div class="container" style="max-width: 1140px; margin: 0 auto">
+    <div class="section-header" style="margin-bottom: 28px">
+      <div>
+        <span class="section-kicker">Verified Library</span>
+        <h2>
+          Available Formats
+          <span class="result-count" id="allFormatsResultCount"
+            >({{ forms|length }})</span
+          >
+        </h2>
+      </div>
+
+      <form
+        action="{{ url_for('all_formats') }}"
+        method="GET"
+        class="filter-bar hero-filter-bar"
+        id="liveFilterBar"
+        aria-label="Filter declaration formats"
+      >
+        <input
+          type="hidden"
+          name="q"
+          id="hiddenFilterQuery"
+          value="{{ q or '' }}"
+        />
+
+        <label class="filter-item filter-item-state">
+          <span class="sr-only">State</span>
+          <select name="state_id" id="allFormatsStateSelect" aria-label="State">
+            <option value="">All States</option>
+            {% for state in states %} {% set is_state = 'selected' if
+            selected_state == state.id else '' %}
+            <option
+              value="{{ state.id }}"
+              data-name="{{ state.name | lower }}"
+              {{
+              is_state
+              }}
+            >
+              {{ state.name }}
+            </option>
+            {% endfor %}
+          </select>
+        </label>
+
+        <label class="filter-item filter-item-department">
+          <span class="sr-only">Department</span>
+          <select
+            name="dept_id"
+            id="allFormatsDeptSelect"
+            aria-label="Department"
+          >
+            <option value="">All Departments</option>
+            {% for dept in departments %} {% set is_dept = 'selected' if
+            selected_dept == dept.id else '' %}
+            <option
+              value="{{ dept.id }}"
+              data-name="{{ dept.name | lower }}"
+              {{
+              is_dept
+              }}
+            >
+              {{ dept.name }}
+            </option>
+            {% endfor %}
+          </select>
+        </label>
+
+        <label class="filter-item filter-item-language">
+          <span class="sr-only">Language</span>
+          <select
+            name="language"
+            id="allFormatsLangSelect"
+            aria-label="Language"
+          >
+            <option value="">All Languages</option>
+            {% for lang in languages %} {% set is_lang = 'selected' if
+            selected_language == lang else '' %}
+            <option
+              value="{{ lang }}"
+              data-name="{{ lang | lower }}"
+              {{
+              is_lang
+              }}
+            >
+              {{ lang }}
+            </option>
+            {% endfor %}
+          </select>
+        </label>
+
+        <button type="submit" class="filter-submit">Filter</button>
+
+        {% set show_reset = '' if (q or selected_state or selected_dept or
+        selected_language) else 'style="display: none;"' %}
+        <a
+          href="{{ url_for('all_formats') }}"
+          class="clear-filters"
+          id="allFormatsResetBtn"
+          {{
+          show_reset
+          |
+          safe
+          }}
+          >Reset</a
+        >
+      </form>
+    </div>
+
+    {% if forms %}
+    <div class="forms-grid" id="allFormatsGrid">
+      {% for form in forms %}
+      <article
+        class="form-card all-format-item"
+        data-href="{{ url_for('form_detail', form_id=form.id) }}"
+        data-state="{{ form.state.name | lower if form.state else 'all india' }}"
+        data-dept="{{ form.department.name | lower if form.department else '' }}"
+        data-lang="{{ form.language | lower if form.language else '' }}"
+        role="link"
+        tabindex="0"
+        aria-label="Open and edit {{ form.title }}"
+      >
+        <div class="form-card-top">
+          <span class="document-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" focusable="false">
+              <path
+                d="M6 2.75h8l4.25 4.3v14.2H6a2 2 0 0 1-2-2v-14.5a2 2 0 0 1 2-2Z"
+              ></path>
+              <path d="M14 3v5h5M8 12h8M8 16h8"></path>
+            </svg>
+          </span>
+          {% if form.department %}
+          <span class="department-tag">{{ form.department.name }}</span>
+          {% endif %}
+        </div>
+
+        <h3 class="form-title">{{ form.title }}</h3>
+
+        <p class="form-desc">
+          {{ form.context_info[:150] ~ '...' if form.context_info and
+          form.context_info|length > 150 else (form.context_info or 'Official
+          self-declaration format, ready to fill and print.') }}
+        </p>
+
+        <div class="form-meta">
+          <span class="state-meta">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"></path>
+              <circle cx="12" cy="10" r="2"></circle>
+            </svg>
+            {{ form.state.name if form.state else 'All India' }}
+          </span>
+          {% if form.language %}
+          <span class="format-badge">{{ form.language }} format</span>
+          {% endif %}
+        </div>
+
+        <div class="form-actions">
+          <a
+            href="{{ url_for('form_detail', form_id=form.id) }}"
+            class="btn-details"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path
+                d="m14 5 5 5M4 20l4.3-.9L19 8.4a2.1 2.1 0 0 0-3-3L5.3 16.1 4 20Z"
+              ></path>
+            </svg>
+            Edit PDF
+          </a>
+          <a
+            href="{{ url_for('download_blank_pdf', form_id=form.id) }}"
+            class="btn-download"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            Download PDF
+          </a>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+
+    <div
+      class="empty-box"
+      id="allFormatsEmptyBox"
+      style="display: none; margin-top: 12px"
+    >
+      <h3>No matching formats found</h3>
+      <p>Try clearing your search or filter selections.</p>
+      <button
+        type="button"
+        id="allFormatsEmptyResetBtn"
+        class="btn-reset"
+        style="border: none; cursor: pointer"
+      >
+        Show All Formats
+      </button>
+    </div>
+    {% else %}
+    <div class="empty-box">
+      <h3>No matching formats found</h3>
+      <p>Try clearing your search or filter selections.</p>
+      <a href="{{ url_for('all_formats') }}" class="btn-reset"
+        >Show All Formats</a
+      >
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %} {% block extra_js %}
+<script>
+  (() => {
+    const searchInput = document.getElementById("formatsSearchInput");
+    const searchForm = document.getElementById("allFormatsSearchForm");
+    const hiddenQuery = document.getElementById("hiddenFilterQuery");
+    const stateSelect = document.getElementById("allFormatsStateSelect");
+    const deptSelect = document.getElementById("allFormatsDeptSelect");
+    const langSelect = document.getElementById("allFormatsLangSelect");
+    const filterBar = document.getElementById("liveFilterBar");
+    const resetBtn = document.getElementById("allFormatsResetBtn");
+    const emptyResetBtn = document.getElementById("allFormatsEmptyResetBtn");
+    const cards = document.querySelectorAll(".all-format-item");
+    const countEl = document.getElementById("allFormatsResultCount");
+    const emptyBox = document.getElementById("allFormatsEmptyBox");
+    const formatsSection = document.getElementById("all-formats-section");
+
+    cards.forEach((card) => {
+      const targetUrl = card.dataset.href;
+      if (!targetUrl) return;
+
+      card.addEventListener("click", (e) => {
+        if (e.target.closest("a, button")) return;
+        window.location.href = targetUrl;
+      });
+
+      card.addEventListener("keydown", (e) => {
+        if (e.target !== card) return;
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          window.location.href = targetUrl;
+        }
+      });
+    });
+
+    function getSelectedOptionName(selectEl) {
+      if (!selectEl || !selectEl.value) return "";
+      const opt = selectEl.options[selectEl.selectedIndex];
+      return (opt ? opt.dataset.name || opt.textContent : "")
+        .trim()
+        .toLowerCase();
+    }
+
+    function applyAllFormatsFilters() {
+      if (!cards.length) return;
+      const query = (searchInput ? searchInput.value : "").trim().toLowerCase();
+      if (hiddenQuery) hiddenQuery.value = searchInput ? searchInput.value : "";
+
+      const selectedState = getSelectedOptionName(stateSelect);
+      const selectedDept = getSelectedOptionName(deptSelect);
+      const selectedLang = getSelectedOptionName(langSelect);
+
+      const hasActiveFilter = Boolean(
+        query || selectedState || selectedDept || selectedLang,
+      );
+      let visibleCount = 0;
+
+      cards.forEach((card) => {
+        const text = card.textContent.toLowerCase();
+        const cardState = (card.dataset.state || "").toLowerCase();
+        const cardDept = (card.dataset.dept || "").toLowerCase();
+        const cardLang = (card.dataset.lang || "").toLowerCase();
+
+        const matchesQuery = !query || text.includes(query);
+        const matchesState = !selectedState || cardState === selectedState;
+        const matchesDept = !selectedDept || cardDept === selectedDept;
+        const matchesLang = !selectedLang || cardLang === selectedLang;
+
+        if (matchesQuery && matchesState && matchesDept && matchesLang) {
+          card.style.display = "flex";
+          visibleCount++;
+        } else {
+          card.style.display = "none";
+        }
+      });
+
+      if (countEl) countEl.textContent = `(${visibleCount})`;
+      if (emptyBox) {
+        emptyBox.style.display = visibleCount === 0 ? "block" : "none";
+      }
+      if (resetBtn) {
+        resetBtn.style.display = hasActiveFilter ? "inline-flex" : "none";
+      }
+    }
+
+    function scrollToFilteredFormats() {
+      if (!formatsSection) return;
+      const firstVisibleCard = Array.from(cards).find(
+        (card) => card.style.display !== "none",
+      );
+      const target = firstVisibleCard || formatsSection;
+      target.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    if (searchInput && cards.length) {
+      searchInput.addEventListener("input", applyAllFormatsFilters);
+    }
+
+    if (searchForm && cards.length) {
+      searchForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        applyAllFormatsFilters();
+        scrollToFilteredFormats();
+      });
+    }
+
+    [stateSelect, deptSelect, langSelect].forEach((sel) => {
+      if (sel && cards.length) {
+        sel.addEventListener("change", applyAllFormatsFilters);
+      }
+    });
+
+    if (filterBar && cards.length) {
+      filterBar.addEventListener("submit", (e) => {
+        e.preventDefault();
+        applyAllFormatsFilters();
+        scrollToFilteredFormats();
+      });
+    }
+
+    function clearAllFormatsFilters(e) {
+      if (!cards.length) return;
+      e.preventDefault();
+      if (searchInput) searchInput.value = "";
+      if (stateSelect) stateSelect.value = "";
+      if (deptSelect) deptSelect.value = "";
+      if (langSelect) langSelect.value = "";
+      applyAllFormatsFilters();
+    }
+
+    if (resetBtn) resetBtn.addEventListener("click", clearAllFormatsFilters);
+    if (emptyResetBtn) {
+      emptyResetBtn.addEventListener("click", clearAllFormatsFilters);
+    }
+
+    if (searchInput && searchInput.value.trim() && cards.length) {
+      applyAllFormatsFilters();
+      scrollToFilteredFormats();
+    }
+  })();
+</script>
+{% endblock %}

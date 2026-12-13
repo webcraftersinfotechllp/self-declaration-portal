@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+
+{% block title %}Browse All Self-Declaration Forms | Self-Declaration{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/public_browse.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="container browse-wrapper">
+    <div class="browse-header">
+        <h1>Browse Self-Declaration Forms</h1>
+        <p>Filter verified government self-declaration formats by State, Department, or Language.</p>
+    </div>
+
+    <div class="browse-layout">
+        <!-- Left Filter Sidebar -->
+        <aside class="filter-sidebar">
+            <form method="GET" action="{{ url_for('browse') }}" class="sidebar-form">
+                <div class="filter-group">
+                    <label for="q">Search Keyword</label>
+                    <input type="text" id="q" name="q" value="{{ search_q }}" placeholder="e.g. Income, Caste, Gap...">
+                </div>
+
+                <div class="filter-group">
+                    <label for="state_id">State</label>
+                    <select id="state_id" name="state_id" onchange="this.form.submit()">
+                        <option value="">All States</option>
+                        {% for s in states %}
+                            <option value="{{ s.id }}" {% if selected_state is equalto s.id %}selected{% endif %}>{{ s.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label for="dept_id">Department</label>
+                    <select id="dept_id" name="dept_id">
+                        <option value="">All Departments</option>
+                        {% for d in departments %}
+                            <option value="{{ d.id }}" {% if selected_dept is equalto d.id %}selected{% endif %}>{{ d.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label for="language">Language</label>
+                    <select id="language" name="language">
+                        <option value="">All Languages</option>
+                        <option value="Marathi" {% if selected_lang is equalto 'Marathi' %}selected{% endif %}>Marathi</option>
+                        <option value="English" {% if selected_lang is equalto 'English' %}selected{% endif %}>English</option>
+                        <option value="Hindi" {% if selected_lang is equalto 'Hindi' %}selected{% endif %}>Hindi</option>
+                    </select>
+                </div>
+
+                <button type="submit" class="btn-apply">Apply Filters</button>
+                {% if search_q or selected_state or selected_dept or selected_lang %}
+                    <a href="{{ url_for('browse') }}" class="btn-clear">Clear All Filters</a>
+                {% endif %}
+            </form>
+        </aside>
+
+        <!-- Right Forms Directory -->
+        <section class="browse-results">
+            <div class="results-bar">
+                <span>Showing <strong>{{ forms|length }}</strong> verified form(s)</span>
+            </div>
+
+            {% if forms %}
+                <div class="browse-list">
+                    {% for form in forms %}
+                    <div class="browse-card">
+                        <div class="browse-card-main">
+                            <div class="card-tags">
+                                <span class="tag-state">{{ form.state.name }}</span>
+                                <span class="tag-dept">{{ form.department.name }}</span>
+                                <span class="tag-lang">{{ form.language }}</span>
+                            </div>
+                            <h3><a href="{{ url_for('form_detail', form_id=form.id) }}">{{ form.title }}</a></h3>
+                            <p>{{ form.context_info[:160] ~ '...' if form.context_info and form.context_info|length > 160 else (form.context_info or 'Official verified self-declaration format ready for online filling and printing.') }}</p>
+                        </div>
+                        <div class="browse-card-action">
+                            <span class="dl-count">{{ form.download_count or 0 }} downloads</span>
+                            <a href="{{ url_for('form_detail', form_id=form.id) }}" class="btn-open-form">Fill Online &rarr;</a>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="empty-results">
+                    <h3>No forms matched your filter</h3>
+                    <p>Try resetting filters or searching with a broader term.</p>
+                    <a href="{{ url_for('browse') }}" class="btn-open-form">Reset Filters</a>
+                </div>
+            {% endif %}
+        </section>
+    </div>
+</div>
+{% endblock %}

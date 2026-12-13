@@ -1,0 +1,105 @@
+{% extends "base.html" %} {% block title %}Admin Dashboard - Self-Declaration {%
+endblock %} {% block extra_css %}
+<link
+  rel="stylesheet"
+  href="{{ url_for('static', filename='css/admin_dashboard.css') }}"
+/>
+{% endblock %} {% block content %}
+<div class="container">
+  <div class="dash-header">
+    <div>
+      <h1>Admin Dashboard</h1>
+      <p>Welcome back, <strong>{{ current_user.name }}</strong></p>
+    </div>
+    <a href="{{ url_for('admin_upload_form') }}" class="btn-primary"
+      >+ Upload New Form</a
+    >
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <span class="stat-label">Total Forms</span>
+      <span class="stat-value">{{ forms|length }}</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">Verified & Live</span>
+      <span class="stat-value"
+        >{{ forms|selectattr('status', 'equalto', 'verified')|list|length
+        }}</span
+      >
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">Pending Review</span>
+      <span class="stat-value"
+        >{{ forms|selectattr('status', 'equalto', 'pending')|list|length
+        }}</span
+      >
+    </div>
+  </div>
+
+  <div class="table-card">
+    <div class="table-responsive">
+      <table class="forms-table">
+        <thead>
+          <tr>
+            <th style="text-align: left">Form Title</th>
+            <th style="text-align: center">State / Dept</th>
+            <th style="text-align: center">Language</th>
+            <th style="text-align: center">Status</th>
+            <th style="text-align: center">Downloads</th>
+            <th style="text-align: center">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if forms %} {% for form in forms %}
+          <tr>
+            <td><strong>{{ form.title }}</strong></td>
+            <td>{{ form.state.name }} - {{ form.department.name }}</td>
+            <td>{{ form.language }}</td>
+            <td>
+              <span class="badge badge-{{ form.status }}"
+                >{{ form.status | title }}</span
+              >
+            </td>
+            <td>{{ form.download_count }}</td>
+            <td class="action-links">
+              <a href="{{ url_for('admin_map_fields', form_id=form.id) }}"
+                >Map Boxes</a
+              >
+              <form
+                method="POST"
+                action="{{ url_for('admin_toggle_verify', form_id=form.id) }}"
+                style="display: inline"
+              >
+                <button type="submit" class="btn-link-verify">
+                  {{ 'Unpublish' if form.status == 'verified' else 'Verify &
+                  Publish' }}
+                </button>
+              </form>
+              <form
+                method="POST"
+                action="{{ url_for('admin_delete_form', form_id=form.id) }}"
+                style="display: inline"
+                onsubmit="
+                  return confirm(
+                    'Do you want to permanently delete this format?',
+                  );
+                "
+              >
+                <button type="submit" class="btn-link-delete">Delete</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %} {% else %}
+          <tr>
+            <td colspan="6" class="empty-row">
+              No forms uploaded yet. Click "+ Upload New Form" to get started.
+            </td>
+          </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

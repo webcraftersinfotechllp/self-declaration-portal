@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>
+      {% block title %}Self Declaration Portal — Online Government
+      Self-Declaration Form Generator{% endblock %}
+    </title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/base.css') }}"
+    />
+    {% block extra_css %}{% endblock %}
+  </head>
+  <body>
+    <header class="navbar">
+      <div class="container nav-inner">
+        <a href="{{ url_for('index') }}" class="brand">
+          <span class="brand-logo-wrap">
+            <img
+              src="{{ url_for('static', filename='images/self-declaration-logo.png') }}"
+              alt="Self Declaration Portal Logo"
+              class="brand-logo-img"
+            />
+          </span>
+          <span
+            class="brand-text"
+            style="display: flex; flex-direction: column; line-height: 1.05"
+          >
+            <span>Self Declaration Portal</span>
+          
+        </a>
+
+        <button
+          type="button"
+          class="nav-toggle"
+          id="navToggleBtn"
+          aria-label="Toggle navigation menu"
+          aria-expanded="false"
+          aria-controls="primaryNavLinks"
+        >
+          <svg
+            class="icon-menu"
+            viewBox="0 0 24 24"
+            width="22"
+            height="22"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+          <svg
+            class="icon-close"
+            style="display: none"
+            viewBox="0 0 24 24"
+            width="22"
+            height="22"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+
+        <nav class="nav-links" id="primaryNavLinks">
+          <a href="{{ url_for('index') }}">Home</a>
+          <a href="{{ url_for('all_formats') }}" class="nav-link"
+            >All Formats</a
+          >
+          <a href="{{ url_for('all_schemes') }}" class="nav-link"
+            >All Schemes</a
+          >
+          <a href="{{ url_for('about') }}" class="nav-link">About</a>
+          <a href="{{ url_for('contact') }}" class="nav-link">Contact</a>
+          {% if current_user.is_authenticated %}
+          <a href="{{ url_for('admin_dashboard') }}">Dashboard</a>
+          {% if current_user.role == 'super_admin' %}
+          <a href="{{ url_for('superadmin_users') }}">Manage Admins</a>
+          <a href="{{ url_for('superadmin_masters') }}">Masters</a>
+          {% endif %}
+          <span class="role-badge"
+            >{{ current_user.role | replace('_', ' ') | title }}</span
+          >
+          <a href="{{ url_for('logout') }}" class="btn-logout">Logout</a>
+          {% endif %}
+        </nav>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <div class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %} {% if
+        messages %}
+        <div class="flash-wrapper">
+          {% for category, message in messages %}
+          <div class="alert alert-{{ category }}">
+            <span>{{ message }}</span>
+            <button
+              type="button"
+              class="alert-close"
+              onclick="this.parentElement.remove()"
+              aria-label="Close"
+            >
+              &times;
+            </button>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %} {% endwith %}
+      </div>
+
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="footer" id="contact-footer">
+      <div class="container footer-inner">
+        <div class="footer-brand-row">
+          <img
+            src="{{ url_for('static', filename='images/self-declaration-logo.png') }}"
+            alt="Self Declaration Portal Logo"
+            class="footer-logo-img"
+          />
+          <strong style="color: #ffffff; font-size: 1rem"
+            >Self Declaration Portal</strong
+          >
+        </div>
+        <p
+          style="
+            margin-bottom: 14px;
+            max-width: 680px;
+            margin-left: auto;
+            margin-right: auto;
+            color: #94a3b8;
+            line-height: 1.55;
+          "
+        >
+          An independent public utility portal providing verified blank
+          self-declaration PDFs and instant online form-filling tools for
+          citizens across India.
+        </p>
+
+        <nav class="footer-legal-links" aria-label="Footer and legal links">
+          <a href="{{ url_for('about') }}">About Us</a>
+          <span>•</span>
+          <a href="{{ url_for('contact') }}">Contact Us</a>
+          <span>•</span>
+          <a href="{{ url_for('privacy_policy') }}">Privacy Policy</a>
+          <span>•</span>
+          <a href="{{ url_for('terms_conditions') }}">Terms &amp; Conditions</a>
+          <span>•</span>
+          <a href="{{ url_for('disclaimer') }}">Disclaimer</a>
+          <span>•</span>
+          <a href="{{ url_for('cookie_policy') }}">Cookie Policy</a>
+        </nav>
+
+        <p style="margin-bottom: 6px; color: #cbd5e1">
+          Contact &amp; support:
+          <a
+            href="mailto:admin@selfdeclaration.in"
+            style="color: #fb923c; text-decoration: none; font-weight: 600"
+            >admin@selfdeclaration.in</a
+          >
+        </p>
+        <p style="color: #64748b; font-size: 0.82rem; margin-top: 8px">
+          &copy; 2026 Self Declaration Portal. All rights reserved.
+        </p>
+        <a
+          class="digital-india-logo-link"
+          href="https://www.digitalindia.gov.in/"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Visit the official Digital India website"
+        >
+          <img
+            src="{{ url_for('static', filename='images/digital-india.png') }}"
+            alt="Digital India"
+          />
+        </a>
+      </div>
+    </footer>
+
+    <script>
+      (() => {
+        const toggleBtn = document.getElementById("navToggleBtn");
+        const navLinks = document.getElementById("primaryNavLinks");
+        if (!toggleBtn || !navLinks) return;
+
+        const menuIcon = toggleBtn.querySelector(".icon-menu");
+        const closeIcon = toggleBtn.querySelector(".icon-close");
+
+        toggleBtn.addEventListener("click", () => {
+          const isOpen = navLinks.classList.toggle("is-open");
+          toggleBtn.setAttribute("aria-expanded", String(isOpen));
+          menuIcon.style.display = isOpen ? "none" : "block";
+          closeIcon.style.display = isOpen ? "block" : "none";
+        });
+      })();
+    </script>
+    {% block extra_js %}{% endblock %}
+  </body>
+</html>

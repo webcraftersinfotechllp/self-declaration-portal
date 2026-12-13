@@ -1,0 +1,280 @@
+{% extends "base.html" %} {% block title %}{{ form.title }} - Fill &amp;
+Download | Self-Declaration{% endblock %} {% block extra_css %}
+<link
+  rel="stylesheet"
+  href="{{ url_for('static', filename='css/public_detail.css') }}"
+/>
+{% endblock %} {% block content %}
+<div class="container detail-wrapper">
+  <div class="breadcrumb">
+    <a class="back-link" href="{{ url_for('all_formats') }}"
+      >&larr; Back to All Formats</a
+    >
+  </div>
+
+  <div class="form-header-card">
+    <div class="badges">
+      <span class="badge-state">{{ form.state.name }}</span>
+      <span class="badge-dept">{{ form.department.name }}</span>
+      <span class="badge-lang">{{ form.language }} Format</span>
+    </div>
+    <h1>{{ form.title }}</h1>
+    {% if form.context_info %}
+    <p class="context-text">{{ form.context_info }}</p>
+    {% endif %}
+  </div>
+
+  <div class="detail-grid">
+    <!-- Left Column: Fill Form -->
+    <div class="fill-card">
+      <div class="fill-card-header">
+        <span class="fill-card-icon" aria-hidden="true">
+          <svg
+            viewBox="0 0 24 24"
+            width="18"
+            height="18"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M12 20h9"></path>
+            <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+          </svg>
+        </span>
+        <h2>Enter Your Details</h2>
+      </div>
+      <p class="sub-note">
+        Fill in the fields below carefully. Your details will be placed directly
+        onto the official PDF format.
+      </p>
+
+      <form
+        method="POST"
+        action="{{ url_for('generate_filled_pdf', form_id=form.id) }}"
+        enctype="multipart/form-data"
+        class="dynamic-form"
+      >
+        {% if fields %} {% for f in fields %} {% set f_label =
+        f.get('field_label') or f.get('label') or ('Field ' ~ loop.index) %} {%
+        set f_type = f.get('field_type') or f.get('type') or 'text' %} {% set
+        f_req = f.get('is_required', True) %} {% set req_attr = 'required' if
+        f_req else '' %}
+
+        <div class="form-group">
+          <label for="field_{{ loop.index0 }}">
+            {{ f_label }} {% if f_req %}<span class="req">*</span>{% endif %}
+          </label>
+
+          {% if f_type is equalto 'text' %}
+          <input
+            type="text"
+            id="field_{{ loop.index0 }}"
+            name="field_{{ loop.index0 }}"
+            placeholder="Enter {{ f_label }}"
+            {{
+            req_attr
+            }}
+          />
+          {% elif f_type is equalto 'photo' %}
+          <div class="file-upload-box">
+            <input
+              type="file"
+              id="field_{{ loop.index0 }}"
+              name="field_{{ loop.index0 }}"
+              accept="image/png, image/jpeg, image/jpg"
+              {{
+              req_attr
+              }}
+            />
+            <small>Upload passport-size photo (JPG or PNG)</small>
+          </div>
+          {% elif f_type is equalto 'signature' %}
+          <div class="file-upload-box">
+            <input
+              type="file"
+              id="field_{{ loop.index0 }}"
+              name="field_{{ loop.index0 }}"
+              accept="image/png, image/jpeg, image/jpg"
+              {{
+              req_attr
+              }}
+            />
+            <small
+              >Upload scanned signature image on white background (JPG or
+              PNG)</small
+            >
+          </div>
+          {% endif %}
+        </div>
+        {% endfor %}
+
+        <button type="submit" class="btn-generate">
+          <svg
+            viewBox="0 0 24 24"
+            width="18"
+            height="18"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          Generate &amp; Download Filled PDF
+        </button>
+        {% else %}
+        <p class="no-fields-msg">
+          No fillable fields have been configured for this form yet. You can
+          still download the official blank PDF from the sidebar.
+        </p>
+        {% endif %}
+      </form>
+    </div>
+
+    <!-- Right Column: Instructions, Docs & Blank Download -->
+    <div class="info-sidebar">
+      <div class="sidebar-card sidebar-card-highlight">
+        <h3>
+          <svg
+            viewBox="0 0 24 24"
+            width="18"
+            height="18"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path
+              d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"
+            ></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+          </svg>
+          Need Blank Copy?
+        </h3>
+        <p>
+          Prefer filling by hand with a pen? Download the clean, official blank
+          PDF directly.
+        </p>
+        <a
+          href="{{ url_for('download_blank_pdf', form_id=form.id) }}"
+          target="_blank"
+          class="btn-blank"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            width="16"
+            height="16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          View / Download Blank PDF
+        </a>
+      </div>
+
+      {% if form.required_docs %}
+      <div class="sidebar-card">
+        <h3>
+          <svg
+            viewBox="0 0 24 24"
+            width="18"
+            height="18"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M9 11l3 3L22 4"></path>
+            <path
+              d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"
+            ></path>
+          </svg>
+          Required Supporting Documents
+        </h3>
+        <p style="white-space: pre-line; margin-bottom: 0">
+          {{ form.required_docs }}
+        </p>
+      </div>
+      {% endif %} {% if form.process_steps %}
+      <div class="sidebar-card">
+        <h3>
+          <svg
+            viewBox="0 0 24 24"
+            width="18"
+            height="18"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+          Submission Process
+        </h3>
+        <p style="white-space: pre-line; margin-bottom: 0">
+          {{ form.process_steps }}
+        </p>
+      </div>
+      {% endif %}
+
+      <div class="sidebar-card">
+        <h3>
+          <svg
+            viewBox="0 0 24 24"
+            width="18"
+            height="18"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="16" x2="12" y2="12"></line>
+            <line x1="12" y1="8" x2="12.01" y2="8"></line>
+          </svg>
+          Important Instructions
+        </h3>
+        <ul>
+          <li>
+            Verify spelling of your full name as per Aadhaar / official ID.
+          </li>
+          <li>
+            If photo or signature is required, upload clear cropped images
+            (JPG/PNG).
+          </li>
+          <li>
+            After downloading, print on standard A4 paper and verify before
+            submission.
+          </li>
+          <li>
+            Your entered data is processed in memory and not stored on our
+            servers.
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

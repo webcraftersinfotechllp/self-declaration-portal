@@ -1,0 +1,129 @@
+{% extends "base.html" %} {% block title %}Map PDF Fields - {{ form.title }}{%
+endblock %} {% block extra_css %}
+<link
+  rel="stylesheet"
+  href="{{ url_for('static', filename='css/admin_mapper.css') }}"
+/>
+{% endblock %} {% block content %}
+<div class="container">
+  <div class="mapper-header">
+    <div>
+      <h1>Visual PDF Box Mapper</h1>
+      <p>Form: <strong>{{ form.title }}</strong> ({{ form.language }})</p>
+    </div>
+    <div class="header-actions">
+      <a href="{{ url_for('admin_dashboard') }}" class="btn-back"
+        >&larr; Dashboard</a
+      >
+      <form
+        method="POST"
+        action="{{ url_for('admin_toggle_verify', form_id=form.id) }}"
+      >
+        <button type="submit" class="btn-verify">
+          {{ 'Unpublish Form' if form.status == 'verified' else 'Verify &
+          Publish Live' }}
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div class="mapper-workspace">
+    <!-- Left: PDF Canvas Area -->
+    <div class="pdf-viewer-panel">
+      <div class="page-toolbar">
+        <span>Drag mouse on the PDF below to draw a box</span>
+        <div class="page-switcher">
+          <label for="pageSelect">Page:</label>
+          <select id="pageSelect">
+            {% for p in range(total_pages) %}
+            <option value="{{ p }}">
+              Page {{ p + 1 }} of {{ total_pages }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="canvas-scroll">
+        <div class="pdf-stage" id="pdfStage" data-form-id="{{ form.id }}">
+          <img
+            id="pdfPageImg"
+            src="{{ url_for('pdf_page_image', form_id=form.id, page_num=0) }}"
+            alt="PDF Page"
+            draggable="false"
+          />
+          <div id="boxesOverlay"></div>
+          <div
+            id="selectionBox"
+            class="selection-box"
+            style="display: none"
+          ></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Field Properties & Saved List -->
+    <div class="fields-sidebar">
+      <div class="card">
+        <h3>Mapped Fields (<span id="fieldCount">0</span>)</h3>
+        <p class="hint-text">
+          Draw a box on the PDF to add a Text, Photo, or Signature field.
+        </p>
+
+        <div id="mappedFieldsList" class="fields-list"></div>
+
+        <form
+          method="POST"
+          action="{{ url_for('admin_map_fields', form_id=form.id) }}"
+          id="saveMapperForm"
+        >
+          <input
+            type="hidden"
+            name="fields_json"
+            id="fieldsJsonInput"
+            value="{{ form.fields_json }}"
+          />
+          <button type="submit" class="btn-save-all">
+            Save All Mapped Boxes
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal for Naming a Newly Drawn Box -->
+<div id="fieldModal" class="modal-backdrop" style="display: none">
+  <div class="modal-box">
+    <h3>Configure Field</h3>
+    <div class="form-group">
+      <label for="fieldType">Field Type</label>
+      <select id="fieldType">
+        <option value="text">Text Input (Name, Address, Date, etc.)</option>
+        <option value="photo">Passport Size Photo</option>
+        <option value="signature">Applicant Signature</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="fieldLabel">Field Label (Shown to User)</label>
+      <input
+        type="text"
+        id="fieldLabel"
+        placeholder="e.g. Full Name / पूर्ण नाव"
+      />
+    </div>
+    <div class="form-group" id="fontSizeGroup">
+      <label for="fieldFontSize">Font Size (pt)</label>
+      <input type="number" id="fieldFontSize" value="11" min="7" max="24" />
+    </div>
+    <div class="modal-actions">
+      <button type="button" id="cancelBoxBtn" class="btn-cancel">Cancel</button>
+      <button type="button" id="confirmBoxBtn" class="btn-confirm">
+        Add Box
+      </button>
+    </div>
+  </div>
+</div>
+{% endblock %} {% block extra_js %}
+<script src="{{ url_for('static', filename='js/pdf_mapper.js') }}"></script>
+{% endblock %}

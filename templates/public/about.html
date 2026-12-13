@@ -1,0 +1,622 @@
+{% extends "base.html" %} {% block extra_css %}
+<link
+  rel="stylesheet"
+  href="{{ url_for('static', filename='css/public_index.css') }}"
+/>
+{% endblock %} {% block content %}
+<!-- Hero Banner with Warm Orange Accent -->
+<section
+  class="hero-section"
+  style="
+    padding: 56px 0 48px;
+    background: linear-gradient(180deg, #fff8f3 0%, #eef7f3 100%);
+    border-bottom: 1px solid #e2ece7;
+  "
+>
+  <div
+    class="container"
+    style="
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 0 20px;
+      text-align: center;
+    "
+  >
+    <span
+      style="
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        color: #c2410c;
+        background: #ffedd5;
+        border: 1px solid #fed7aa;
+        padding: 5px 14px;
+        border-radius: 20px;
+        margin-bottom: 14px;
+      "
+    >
+      <span
+        style="width: 6px; height: 6px; border-radius: 50%; background: #ea580c"
+      ></span>
+      ABOUT SELF DECLARATION PORTAL
+    </span>
+    <h1
+      style="
+        font-size: 2.3rem;
+        font-weight: 800;
+        color: #0f2942;
+        margin: 0 0 14px;
+        line-height: 1.2;
+      "
+    >
+      Making Official Paperwork
+      <span style="color: #ea580c">Simple, Fast</span> &amp; Accessible
+    </h1>
+    <p
+      style="
+        font-size: 1.05rem;
+        color: #475569;
+        max-width: 680px;
+        margin: 0 auto;
+        line-height: 1.65;
+      "
+    >
+      An independent digital utility built to help citizens across India find,
+      fill, and print verified government self-declaration formats in Marathi
+      and English without confusion or formatting hassles.
+    </p>
+  </div>
+</section>
+
+<!-- Quick Stats Strip -->
+<section
+  style="background: #ffffff; padding: 36px 0; border-bottom: 1px solid #e2e8f0"
+>
+  <div
+    class="container"
+    style="max-width: 1040px; margin: 0 auto; padding: 0 20px"
+  >
+    <div
+      style="
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 20px;
+        text-align: center;
+      "
+    >
+      <div
+        style="
+          padding: 18px;
+          border-radius: 12px;
+          background: #fffaf5;
+          border: 1px solid #fed7aa;
+        "
+      >
+        <div style="font-size: 1.75rem; font-weight: 800; color: #ea580c">
+          {{ total_forms or '25+' }}
+        </div>
+        <div
+          style="
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: #475569;
+            margin-top: 4px;
+          "
+        >
+          Verified Official Formats
+        </div>
+      </div>
+      <div
+        style="
+          padding: 18px;
+          border-radius: 12px;
+          background: #f8fafc;
+          border: 1px solid #e2e8f0;
+        "
+      >
+        <div style="font-size: 1.75rem; font-weight: 800; color: #0f2942">
+          Marathi &amp; English
+        </div>
+        <div
+          style="
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: #475569;
+            margin-top: 4px;
+          "
+        >
+          Native Unicode PDF Support
+        </div>
+      </div>
+      <div
+        style="
+          padding: 18px;
+          border-radius: 12px;
+          background: #f2f9f6;
+          border: 1px solid #cce7dc;
+        "
+      >
+        <div style="font-size: 1.75rem; font-weight: 800; color: #115e59">
+          60 Seconds
+        </div>
+        <div
+          style="
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: #475569;
+            margin-top: 4px;
+          "
+        >
+          Fill, Photo &amp; Sign to Print
+        </div>
+      </div>
+      <div
+        style="
+          padding: 18px;
+          border-radius: 12px;
+          background: #f8fafc;
+          border: 1px solid #e2e8f0;
+        "
+      >
+        <div style="font-size: 1.75rem; font-weight: 800; color: #0f2942">
+          Zero Login
+        </div>
+        <div
+          style="
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: #475569;
+            margin-top: 4px;
+          "
+        >
+          Instant Blank &amp; Filled PDFs
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Why We Built This -->
+<section
+  style="background: #f3f6fa; padding: 64px 0; border-bottom: 1px solid #e2e8f0"
+>
+  <div
+    class="container"
+    style="max-width: 1040px; margin: 0 auto; padding: 0 20px"
+  >
+    <div
+      style="
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        gap: 36px;
+        align-items: center;
+      "
+    >
+      <div>
+        <span
+          style="
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            color: #ea580c;
+            text-transform: uppercase;
+          "
+        >
+          Our Purpose
+        </span>
+        <h2
+          style="
+            font-size: 1.75rem;
+            font-weight: 800;
+            color: #0f2942;
+            margin: 8px 0 16px;
+            line-height: 1.3;
+          "
+        >
+          Why We Built Self Declaration Portal
+        </h2>
+        <p
+          style="
+            font-size: 0.96rem;
+            color: #475569;
+            line-height: 1.7;
+            margin: 0 0 14px;
+          "
+        >
+          Every day, lakhs of students, farmers, job applicants, and citizens
+          need self-declaration forms (स्वयंघोषणापत्र) for income certificates,
+          caste validity, residence proof, scholarships, and government schemes.
+        </p>
+        <p
+          style="
+            font-size: 0.96rem;
+            color: #475569;
+            line-height: 1.7;
+            margin: 0;
+          "
+        >
+          Usually, people waste hours searching for blurry scanned copies,
+          visiting cyber cafes, or struggling with Marathi typing alignment. Our
+          portal solves this by providing clean, verified formats where you can
+          enter your details, attach your photo and signature, and generate a
+          crisp A4 PDF ready to print.
+        </p>
+      </div>
+
+      <div
+        style="
+          background: #ffffff;
+          border: 1px solid #e2e8f0;
+          border-top: 4px solid #ea580c;
+          border-radius: 16px;
+          padding: 28px;
+          box-shadow: 0 12px 30px rgba(15, 41, 66, 0.06);
+        "
+      >
+        <h3
+          style="
+            font-size: 1.15rem;
+            font-weight: 800;
+            color: #0f2942;
+            margin: 0 0 18px;
+          "
+        >
+          What You Can Do Here
+        </h3>
+        <div style="display: flex; flex-direction: column; gap: 16px">
+          <div style="display: flex; gap: 12px; align-items: flex-start">
+            <span
+              style="
+                background: #ffedd5;
+                color: #c2410c;
+                font-weight: 800;
+                width: 30px;
+                height: 30px;
+                border-radius: 8px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                flex-shrink: 0;
+                font-size: 0.88rem;
+              "
+              >1</span
+            >
+            <div>
+              <strong style="color: #0f2942; font-size: 0.95rem"
+                >Download Verified Blank Formats</strong
+              >
+              <p style="margin: 3px 0 0; font-size: 0.86rem; color: #64748b">
+                Get clean, official A4 PDFs directly if you prefer filling forms
+                by hand.
+              </p>
+            </div>
+          </div>
+          <div style="display: flex; gap: 12px; align-items: flex-start">
+            <span
+              style="
+                background: #eef7f3;
+                color: #115e59;
+                font-weight: 800;
+                width: 30px;
+                height: 30px;
+                border-radius: 8px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                flex-shrink: 0;
+                font-size: 0.88rem;
+              "
+              >2</span
+            >
+            <div>
+              <strong style="color: #0f2942; font-size: 0.95rem"
+                >Auto-Fill Online in Marathi or English</strong
+              >
+              <p style="margin: 3px 0 0; font-size: 0.86rem; color: #64748b">
+                Type your details once and our engine aligns every field onto
+                the official layout.
+              </p>
+            </div>
+          </div>
+          <div style="display: flex; gap: 12px; align-items: flex-start">
+            <span
+              style="
+                background: #ffedd5;
+                color: #c2410c;
+                font-weight: 800;
+                width: 30px;
+                height: 30px;
+                border-radius: 8px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                flex-shrink: 0;
+                font-size: 0.88rem;
+              "
+              >3</span
+            >
+            <div>
+              <strong style="color: #0f2942; font-size: 0.95rem"
+                >Attach Photo &amp; Digital Signature</strong
+              >
+              <p style="margin: 3px 0 0; font-size: 0.86rem; color: #64748b">
+                Upload your passport photo and signature to place them in the
+                exact designated boxes.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Privacy & Transparency Note -->
+<section style="background: #ffffff; padding: 60px 0">
+  <div
+    class="container"
+    style="max-width: 1040px; margin: 0 auto; padding: 0 20px"
+  >
+    <div
+      style="
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 22px;
+        margin-bottom: 44px;
+      "
+    >
+      <div
+        style="
+          border: 1px solid #e2e8f0;
+          border-radius: 14px;
+          padding: 24px;
+          background: #ffffff;
+        "
+      >
+        <div
+          style="
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            background: #fff7ed;
+            color: #ea580c;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 14px;
+          "
+        >
+          <svg
+            viewBox="0 0 24 24"
+            width="22"
+            height="22"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            <path d="M9 12l2 2 4-4"></path>
+          </svg>
+        </div>
+        <h3
+          style="
+            font-size: 1.08rem;
+            font-weight: 700;
+            color: #0f2942;
+            margin: 0 0 8px;
+          "
+        >
+          Privacy-First Processing
+        </h3>
+        <p
+          style="
+            font-size: 0.88rem;
+            color: #64748b;
+            line-height: 1.6;
+            margin: 0;
+          "
+        >
+          Your personal details, uploaded photos, and signatures are used
+          strictly to generate your PDF document on the fly and are never sold
+          or shared with third parties.
+        </p>
+      </div>
+
+      <div
+        style="
+          border: 1px solid #e2e8f0;
+          border-radius: 14px;
+          padding: 24px;
+          background: #ffffff;
+        "
+      >
+        <div
+          style="
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            background: #eef7f3;
+            color: #115e59;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 14px;
+          "
+        >
+          <svg
+            viewBox="0 0 24 24"
+            width="22"
+            height="22"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path
+              d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"
+            ></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <path d="m9 15 2 2 4-4"></path>
+          </svg>
+        </div>
+        <h3
+          style="
+            font-size: 1.08rem;
+            font-weight: 700;
+            color: #0f2942;
+            margin: 0 0 8px;
+          "
+        >
+          Standardized Layouts
+        </h3>
+        <p
+          style="
+            font-size: 0.88rem;
+            color: #64748b;
+            line-height: 1.6;
+            margin: 0;
+          "
+        >
+          Every template is structured according to commonly accepted
+          Maharashtra and central government department self-declaration
+          standards for smooth submission at Maha e-Seva / Setu centers.
+        </p>
+      </div>
+
+      <div
+        style="
+          border: 1px solid #e2e8f0;
+          border-radius: 14px;
+          padding: 24px;
+          background: #ffffff;
+        "
+      >
+        <div
+          style="
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            background: #fff7ed;
+            color: #ea580c;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 14px;
+          "
+        >
+          <svg
+            viewBox="0 0 24 24"
+            width="22"
+            height="22"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="16" x2="12" y2="12"></line>
+            <line x1="12" y1="8" x2="12.01" y2="8"></line>
+          </svg>
+        </div>
+        <h3
+          style="
+            font-size: 1.08rem;
+            font-weight: 700;
+            color: #0f2942;
+            margin: 0 0 8px;
+          "
+        >
+          Independent Utility
+        </h3>
+        <p
+          style="
+            font-size: 0.88rem;
+            color: #64748b;
+            line-height: 1.6;
+            margin: 0;
+          "
+        >
+          Self Declaration Portal is a private citizen-convenience platform and
+          is not affiliated with or endorsed by any government ministry or
+          department.
+        </p>
+      </div>
+    </div>
+
+    <!-- Bottom CTA Box with Warm Orange CTA Button -->
+    <div
+      style="
+        background: linear-gradient(135deg, #0f2942 0%, #115e59 100%);
+        border-radius: 16px;
+        padding: 36px 28px;
+        text-align: center;
+        color: #ffffff;
+      "
+    >
+      <h2 style="font-size: 1.6rem; font-weight: 800; margin: 0 0 10px">
+        Ready to Generate Your Self-Declaration?
+      </h2>
+      <p
+        style="
+          font-size: 0.96rem;
+          color: #cbd5e1;
+          max-width: 540px;
+          margin: 0 auto 22px;
+        "
+      >
+        Explore all verified Marathi and English self-declaration formats and
+        download your print-ready PDF in under a minute.
+      </p>
+      <div
+        style="
+          display: flex;
+          justify-content: center;
+          gap: 12px;
+          flex-wrap: wrap;
+        "
+      >
+        <a
+          href="{{ url_for('all_formats') }}"
+          style="
+            background: #ea580c;
+            color: #ffffff;
+            padding: 11px 24px;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 0.92rem;
+            text-decoration: none;
+            box-shadow: 0 6px 18px rgba(234, 88, 12, 0.35);
+          "
+        >
+          Browse All Formats →
+        </a>
+        <a
+          href="{{ url_for('contact') }}"
+          style="
+            background: rgba(255, 255, 255, 0.14);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            padding: 11px 22px;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 0.92rem;
+            text-decoration: none;
+          "
+        >
+          Contact Us
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

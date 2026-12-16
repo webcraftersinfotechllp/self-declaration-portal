@@ -1,14 +1,86 @@
-{% extends "base.html" %} {% block title %}Map PDF Fields - {{ form.title }}{%
-endblock %} {% block extra_css %}
+{% extends "base.html" %} {% block title %}Configure Form Fields - {{ form.title
+}}{% endblock %} {% block extra_css %}
 <link
   rel="stylesheet"
   href="{{ url_for('static', filename='css/admin_mapper.css') }}"
 />
+<style>
+  .docx-config-panel {
+    width: 100%;
+    background: #fff;
+    border-radius: 8px;
+    padding: 18px;
+  }
+  .docx-fields-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 12px;
+  }
+  .docx-fields-table th,
+  .docx-fields-table td {
+    border: 1px solid #e2e8f0;
+    padding: 10px 12px;
+    text-align: left;
+    vertical-align: middle;
+  }
+  .docx-fields-table th {
+    background: #f8fafc;
+    font-weight: 600;
+  }
+  .docx-fields-table input[type="text"],
+  .docx-fields-table input[type="number"],
+  .docx-fields-table select {
+    width: 100%;
+    padding: 7px 9px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 14px;
+  }
+  .key-pill {
+    display: inline-block;
+    background: #eef2ff;
+    color: #1e293b;
+    padding: 4px 8px;
+    border-radius: 5px;
+    font-family: monospace;
+    font-size: 13px;
+  }
+  .btn-remove-row {
+    background: #fee2e2;
+    color: #991b1b;
+    border: none;
+    padding: 6px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+  }
+  .add-field-bar {
+    display: flex;
+    gap: 10px;
+    margin-top: 14px;
+    flex-wrap: wrap;
+  }
+  .add-field-bar input {
+    flex: 1;
+    min-width: 180px;
+    padding: 8px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+  }
+  .btn-add-row {
+    background: #0f172a;
+    color: #fff;
+    border: none;
+    padding: 8px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+</style>
 {% endblock %} {% block content %}
 <div class="container">
   <div class="mapper-header">
     <div>
-      <h1>Visual PDF Box Mapper</h1>
+      <h1>DOCX Field Configuration</h1>
       <p>Form: <strong>{{ form.title }}</strong> ({{ form.language }})</p>
     </div>
     <div class="header-actions">
@@ -28,46 +100,52 @@ endblock %} {% block extra_css %}
   </div>
 
   <div class="mapper-workspace">
-    <!-- Left: PDF Canvas Area -->
-    <div class="pdf-viewer-panel">
-      <div class="page-toolbar">
-        <span>Drag mouse on the PDF below to draw a box</span>
-        <div class="page-switcher">
-          <label for="pageSelect">Page:</label>
-          <select id="pageSelect">
-            {% for p in range(total_pages) %}
-            <option value="{{ p }}">
-              Page {{ p + 1 }} of {{ total_pages }}
-            </option>
-            {% endfor %}
-          </select>
-        </div>
-      </div>
+    <!-- Left: Label, Type & Order Editor -->
+    <div class="docx-config-panel">
+      <h3>Form Fields — Label, Type &amp; Order</h3>
+      <p class="hint-text">
+        Set the user-facing <strong>Label</strong> (in {{ form.language }}),
+        input <strong>Type</strong>, and display <strong>Order</strong> for each
+        <code>{{ '{{ key }}' }}</code> placeholder from the DOCX template.
+      </p>
 
-      <div class="canvas-scroll">
-        <div class="pdf-stage" id="pdfStage" data-form-id="{{ form.id }}">
-          <img
-            id="pdfPageImg"
-            src="{{ url_for('pdf_page_image', form_id=form.id, page_num=0) }}"
-            alt="PDF Page"
-            draggable="false"
-          />
-          <div id="boxesOverlay"></div>
-          <div
-            id="selectionBox"
-            class="selection-box"
-            style="display: none"
-          ></div>
-        </div>
+      <table class="docx-fields-table">
+        <thead>
+          <tr>
+            <th style="width: 22%">Placeholder Key</th>
+            <th style="width: 38%">Label ({{ form.language }})</th>
+            <th style="width: 18%">Type</th>
+            <th style="width: 12%">Order</th>
+            <th style="width: 10%">Action</th>
+          </tr>
+        </thead>
+        <tbody id="docxFieldsTbody"></tbody>
+      </table>
+
+      <div class="add-field-bar">
+        <input
+          type="text"
+          id="newFieldKey"
+          placeholder="Placeholder key (e.g. applicant_name)"
+        />
+        <input
+          type="text"
+          id="newFieldLabel"
+          placeholder="Label in {{ form.language }}"
+        />
+        <button type="button" id="addFieldBtn" class="btn-add-row">
+          + Add Field
+        </button>
       </div>
     </div>
 
-    <!-- Right: Field Properties & Saved List -->
+    <!-- Right: Summary & Save -->
     <div class="fields-sidebar">
       <div class="card">
-        <h3>Mapped Fields (<span id="fieldCount">0</span>)</h3>
+        <h3>Configured Fields (<span id="fieldCount">0</span>)</h3>
         <p class="hint-text">
-          Draw a box on the PDF to add a Text, Photo, or Signature field.
+          Fields will appear to users in ascending <strong>Order</strong> (1, 2,
+          3...).
         </p>
 
         <div id="mappedFieldsList" class="fields-list"></div>
@@ -84,46 +162,152 @@ endblock %} {% block extra_css %}
             value="{{ form.fields_json }}"
           />
           <button type="submit" class="btn-save-all">
-            Save All Mapped Boxes
+            Save Fields Configuration
           </button>
         </form>
       </div>
     </div>
   </div>
 </div>
-
-<!-- Modal for Naming a Newly Drawn Box -->
-<div id="fieldModal" class="modal-backdrop" style="display: none">
-  <div class="modal-box">
-    <h3>Configure Field</h3>
-    <div class="form-group">
-      <label for="fieldType">Field Type</label>
-      <select id="fieldType">
-        <option value="text">Text Input (Name, Address, Date, etc.)</option>
-        <option value="photo">Passport Size Photo</option>
-        <option value="signature">Applicant Signature</option>
-      </select>
-    </div>
-    <div class="form-group">
-      <label for="fieldLabel">Field Label (Shown to User)</label>
-      <input
-        type="text"
-        id="fieldLabel"
-        placeholder="e.g. Full Name / पूर्ण नाव"
-      />
-    </div>
-    <div class="form-group" id="fontSizeGroup">
-      <label for="fieldFontSize">Font Size (pt)</label>
-      <input type="number" id="fieldFontSize" value="11" min="7" max="24" />
-    </div>
-    <div class="modal-actions">
-      <button type="button" id="cancelBoxBtn" class="btn-cancel">Cancel</button>
-      <button type="button" id="confirmBoxBtn" class="btn-confirm">
-        Add Box
-      </button>
-    </div>
-  </div>
-</div>
 {% endblock %} {% block extra_js %}
-<script src="{{ url_for('static', filename='js/pdf_mapper.js') }}"></script>
+<script>
+  (function () {
+    const hiddenInput = document.getElementById("fieldsJsonInput");
+    const tbody = document.getElementById("docxFieldsTbody");
+    const summaryList = document.getElementById("mappedFieldsList");
+    const countEl = document.getElementById("fieldCount");
+    const formEl = document.getElementById("saveMapperForm");
+
+    let fields = [];
+    try {
+      const parsed = JSON.parse(hiddenInput.value || "[]");
+      if (Array.isArray(parsed)) {
+        fields = parsed.map((item, idx) => ({
+          key: String(item.key || `field_${idx + 1}`).trim(),
+          label: String(item.label || item.key || `Field ${idx + 1}`).trim(),
+          type: String(item.type || "text").trim(),
+          order: Number(item.order) || idx + 1,
+          required: item.required !== false,
+        }));
+      }
+    } catch (e) {
+      fields = [];
+    }
+
+    function syncHiddenJson() {
+      const sortedCopy = [...fields].sort(
+        (a, b) => (Number(a.order) || 999) - (Number(b.order) || 999),
+      );
+      hiddenInput.value = JSON.stringify(sortedCopy);
+      countEl.textContent = String(sortedCopy.length);
+
+      summaryList.innerHTML = "";
+      sortedCopy.forEach((f) => {
+        const div = document.createElement("div");
+        div.className = "mapped-field-item";
+        div.textContent = `${f.order}. ${f.label} (${f.type})`;
+        summaryList.appendChild(div);
+      });
+    }
+
+    function renderTable() {
+      tbody.innerHTML = "";
+      fields.forEach((field, index) => {
+        const tr = document.createElement("tr");
+
+        const tdKey = document.createElement("td");
+        const badge = document.createElement("span");
+        badge.className = "key-pill";
+        badge.textContent = "{{" + " " + field.key + " " + "}}";
+        tdKey.appendChild(badge);
+
+        const tdLabel = document.createElement("td");
+        const labelInput = document.createElement("input");
+        labelInput.type = "text";
+        labelInput.value = field.label;
+        labelInput.addEventListener("input", (e) => {
+          fields[index].label = e.target.value;
+          syncHiddenJson();
+        });
+        tdLabel.appendChild(labelInput);
+
+        const tdType = document.createElement("td");
+        const typeSelect = document.createElement("select");
+        ["text", "textarea", "number", "date", "image"].forEach((t) => {
+          const opt = document.createElement("option");
+          opt.value = t;
+          opt.textContent = t;
+          if (field.type === t) opt.selected = true;
+          typeSelect.appendChild(opt);
+        });
+        typeSelect.addEventListener("change", (e) => {
+          fields[index].type = e.target.value;
+          syncHiddenJson();
+        });
+        tdType.appendChild(typeSelect);
+
+        const tdOrder = document.createElement("td");
+        const orderInput = document.createElement("input");
+        orderInput.type = "number";
+        orderInput.min = "1";
+        orderInput.value = String(field.order || index + 1);
+        orderInput.addEventListener("input", (e) => {
+          const val = parseInt(e.target.value, 10);
+          fields[index].order = Number.isNaN(val) ? index + 1 : val;
+          syncHiddenJson();
+        });
+        tdOrder.appendChild(orderInput);
+
+        const tdAction = document.createElement("td");
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "btn-remove-row";
+        delBtn.textContent = "Remove";
+        delBtn.addEventListener("click", () => {
+          fields.splice(index, 1);
+          renderTable();
+          syncHiddenJson();
+        });
+        tdAction.appendChild(delBtn);
+
+        tr.appendChild(tdKey);
+        tr.appendChild(tdLabel);
+        tr.appendChild(tdType);
+        tr.appendChild(tdOrder);
+        tr.appendChild(tdAction);
+        tbody.appendChild(tr);
+      });
+
+      syncHiddenJson();
+    }
+
+    document.getElementById("addFieldBtn").addEventListener("click", () => {
+      const keyInput = document.getElementById("newFieldKey");
+      const labelInput = document.getElementById("newFieldLabel");
+      const rawKey = keyInput.value.trim().replace(/[^a-zA-Z0-9_]/g, "_");
+      if (!rawKey) return;
+      const rawLabel = labelInput.value.trim() || rawKey;
+
+      fields.push({
+        key: rawKey,
+        label: rawLabel,
+        type: "text",
+        order: fields.length + 1,
+        required: true,
+      });
+      keyInput.value = "";
+      labelInput.value = "";
+      renderTable();
+    });
+
+    formEl.addEventListener("submit", () => {
+      fields.sort(
+        (a, b) => (Number(a.order) || 999) - (Number(b.order) || 999),
+      );
+      hiddenInput.value = JSON.stringify(fields);
+    });
+
+    renderTable();
+  })();
+</script>
 {% endblock %}

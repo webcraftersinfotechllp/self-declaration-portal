@@ -27,6 +27,7 @@ class User(UserMixin, db.Model):
     def check_password(self, password):
         return check_password_hash(self.password_hash, password)
 
+
 class State(db.Model):
     __tablename__ = 'states'
 
@@ -62,6 +63,7 @@ class FormTemplate(db.Model):
     required_docs = db.Column(db.Text, nullable=True)
 
     blank_pdf_filename = db.Column(db.String(255), nullable=False)
+    docx_template_filename = db.Column(db.String(255), nullable=True)
     fields_json = db.Column(db.Text, default='[]')
 
     status = db.Column(db.String(30), default='pending')

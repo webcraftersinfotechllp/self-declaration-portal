@@ -1,4 +1,4 @@
-{% extends "base.html" %} {% block title %}Upload New Form - Self-Declaration {%
+{% extends "base.html" %} {% block title %}Upload New Form - Self-Declaration{%
 endblock %} {% block extra_css %}
 <link
   rel="stylesheet"
@@ -9,7 +9,7 @@ endblock %} {% block extra_css %}
   <div class="page-header">
     <div>
       <h1>Upload Self-Declaration Form</h1>
-      <p>Upload an official blank PDF and enter applicant instructions</p>
+      <p>Upload an official .docx template and enter applicant instructions</p>
     </div>
     <a href="{{ url_for('admin_dashboard') }}" class="btn-back"
       >&larr; Back to Dashboard</a
@@ -62,13 +62,25 @@ endblock %} {% block extra_css %}
         </div>
 
         <div class="form-group">
-          <label for="blank_pdf">Official Blank PDF File *</label>
+          <label for="docx_template">Official DOCX Template File *</label>
+          <input
+            type="file"
+            id="docx_template"
+            name="docx_template"
+            accept=".docx"
+            required
+          />
+        </div>
+
+        <div class="form-group full-width">
+          <label for="blank_pdf"
+            >Blank PDF File (Optional - Instant Download)</label
+          >
           <input
             type="file"
             id="blank_pdf"
             name="blank_pdf"
-            accept=".pdf"
-            required
+            accept=".pdf,application/pdf"
           />
         </div>
 
@@ -98,14 +110,14 @@ endblock %} {% block extra_css %}
             id="required_docs"
             name="required_docs"
             rows="4"
-            placeholder="- Aadhaar Card&#10;- Ration Card&#10;- Passport Size Photo"
+            placeholder="- Identity Proof&#10;- Ration Card&#10;- Passport Size Photo"
           ></textarea>
         </div>
       </div>
 
       <div class="form-actions">
         <button type="submit" class="btn-submit">
-          Save & Proceed to Map Boxes &rarr;
+          Save & Configure Fields &rarr;
         </button>
       </div>
     </form>

@@ -20,7 +20,9 @@ Download | Self-Declaration{% endblock %} {% block extra_css %}
     </div>
     <h1>{{ form.title }}</h1>
     {% if form.context_info %}
-    <p class="context-text">{{ form.context_info }}</p>
+    <p class="context-text" style="max-width: 100%; width: 100%">
+      {{ form.context_info }}
+    </p>
     {% endif %}
   </div>
 
@@ -47,7 +49,7 @@ Download | Self-Declaration{% endblock %} {% block extra_css %}
       </div>
       <p class="sub-note">
         Fill in the fields below carefully. Your details will be placed directly
-        onto the official PDF format.
+        onto the official format and generated as a PDF.
       </p>
 
       <form
@@ -56,56 +58,70 @@ Download | Self-Declaration{% endblock %} {% block extra_css %}
         enctype="multipart/form-data"
         class="dynamic-form"
       >
-        {% if fields %} {% for f in fields %} {% set f_label =
-        f.get('field_label') or f.get('label') or ('Field ' ~ loop.index) %} {%
-        set f_type = f.get('field_type') or f.get('type') or 'text' %} {% set
-        f_req = f.get('is_required', True) %} {% set req_attr = 'required' if
-        f_req else '' %}
+        {% if fields %} {% for f in fields %} {% set f_key = f.get('key') or
+        ('field_' ~ loop.index0) %} {% set f_label = f.get('label') or
+        f.get('field_label') or f_key %} {% set f_type = f.get('type') or
+        f.get('field_type') or 'text' %} {% set f_req = f.get('required',
+        f.get('is_required', True)) %} {% set req_attr = 'required' if f_req
+        else '' %}
 
         <div class="form-group">
           <label for="field_{{ loop.index0 }}">
             {{ f_label }} {% if f_req %}<span class="req">*</span>{% endif %}
           </label>
 
-          {% if f_type is equalto 'text' %}
-          <input
-            type="text"
+          {% if f_type == 'textarea' %}
+          <textarea
             id="field_{{ loop.index0 }}"
-            name="field_{{ loop.index0 }}"
+            name="{{ f_key }}"
+            rows="3"
+            placeholder="Enter {{ f_label }}"
+            {{
+            req_attr
+            }}
+          ></textarea>
+          {% elif f_type == 'number' %}
+          <input
+            type="number"
+            id="field_{{ loop.index0 }}"
+            name="{{ f_key }}"
             placeholder="Enter {{ f_label }}"
             {{
             req_attr
             }}
           />
-          {% elif f_type is equalto 'photo' %}
+          {% elif f_type == 'date' %}
+          <input
+            type="date"
+            id="field_{{ loop.index0 }}"
+            name="{{ f_key }}"
+            {{
+            req_attr
+            }}
+          />
+          {% elif f_type in ('image', 'photo', 'signature') %}
           <div class="file-upload-box">
             <input
               type="file"
               id="field_{{ loop.index0 }}"
-              name="field_{{ loop.index0 }}"
+              name="{{ f_key }}"
               accept="image/png, image/jpeg, image/jpg"
               {{
               req_attr
               }}
             />
-            <small>Upload passport-size photo (JPG or PNG)</small>
+            <small>Upload clear image (JPG or PNG)</small>
           </div>
-          {% elif f_type is equalto 'signature' %}
-          <div class="file-upload-box">
-            <input
-              type="file"
-              id="field_{{ loop.index0 }}"
-              name="field_{{ loop.index0 }}"
-              accept="image/png, image/jpeg, image/jpg"
-              {{
-              req_attr
-              }}
-            />
-            <small
-              >Upload scanned signature image on white background (JPG or
-              PNG)</small
-            >
-          </div>
+          {% else %}
+          <input
+            type="text"
+            id="field_{{ loop.index0 }}"
+            name="{{ f_key }}"
+            placeholder="Enter {{ f_label }}"
+            {{
+            req_attr
+            }}
+          />
           {% endif %}
         </div>
         {% endfor %}
@@ -130,63 +146,14 @@ Download | Self-Declaration{% endblock %} {% block extra_css %}
         </button>
         {% else %}
         <p class="no-fields-msg">
-          No fillable fields have been configured for this form yet. You can
-          still download the official blank PDF from the sidebar.
+          No fillable fields have been configured for this form yet.
         </p>
         {% endif %}
       </form>
     </div>
 
-    <!-- Right Column: Instructions, Docs & Blank Download -->
+    <!-- Right Column: Instructions & Docs -->
     <div class="info-sidebar">
-      <div class="sidebar-card sidebar-card-highlight">
-        <h3>
-          <svg
-            viewBox="0 0 24 24"
-            width="18"
-            height="18"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path
-              d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"
-            ></path>
-            <polyline points="14 2 14 8 20 8"></polyline>
-          </svg>
-          Need Blank Copy?
-        </h3>
-        <p>
-          Prefer filling by hand with a pen? Download the clean, official blank
-          PDF directly.
-        </p>
-        <a
-          href="{{ url_for('download_blank_pdf', form_id=form.id) }}"
-          target="_blank"
-          class="btn-blank"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            width="16"
-            height="16"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-            <polyline points="7 10 12 15 17 10"></polyline>
-            <line x1="12" y1="15" x2="12" y2="3"></line>
-          </svg>
-          View / Download Blank PDF
-        </a>
-      </div>
-
       {% if form.required_docs %}
       <div class="sidebar-card">
         <h3>
@@ -208,9 +175,12 @@ Download | Self-Declaration{% endblock %} {% block extra_css %}
           </svg>
           Required Supporting Documents
         </h3>
-        <p style="white-space: pre-line; margin-bottom: 0">
-          {{ form.required_docs }}
-        </p>
+        <ul style="width: 100%; margin-bottom: 0">
+          {% for item in form.required_docs.splitlines() %} {% set clean_item =
+          item.strip().lstrip('•-*·').strip() %} {% if clean_item %}
+          <li>{{ clean_item }}</li>
+          {% endif %} {% endfor %}
+        </ul>
       </div>
       {% endif %} {% if form.process_steps %}
       <div class="sidebar-card">
@@ -231,9 +201,12 @@ Download | Self-Declaration{% endblock %} {% block extra_css %}
           </svg>
           Submission Process
         </h3>
-        <p style="white-space: pre-line; margin-bottom: 0">
-          {{ form.process_steps }}
-        </p>
+        <ul style="width: 100%; margin-bottom: 0">
+          {% for step in form.process_steps.splitlines() %} {% set clean_step =
+          step.strip().lstrip('•-*·').strip() %} {% if clean_step %}
+          <li>{{ clean_step }}</li>
+          {% endif %} {% endfor %}
+        </ul>
       </div>
       {% endif %}
 
@@ -256,10 +229,8 @@ Download | Self-Declaration{% endblock %} {% block extra_css %}
           </svg>
           Important Instructions
         </h3>
-        <ul>
-          <li>
-            Verify spelling of your full name as per Aadhaar / official ID.
-          </li>
+        <ul style="width: 100%; margin-bottom: 0">
+          <li>Verify spelling of your full name as per your official ID.</li>
           <li>
             If photo or signature is required, upload clear cropped images
             (JPG/PNG).

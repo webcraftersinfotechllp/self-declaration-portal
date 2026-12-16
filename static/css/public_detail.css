@@ -160,20 +160,31 @@
   font-weight: 700;
 }
 
-.form-group input[type="text"] {
+.form-group input[type="text"],
+.form-group input[type="date"],
+.form-group textarea {
   width: 100%;
   padding: 11px 14px;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
   font-size: 0.96rem;
+  font-family: inherit;
   color: #0f2942;
   background-color: #ffffff;
+  box-sizing: border-box;
   transition:
     border-color 0.2s,
     box-shadow 0.2s;
 }
 
-.form-group input[type="text"]:focus {
+.form-group textarea {
+  min-height: 96px;
+  resize: vertical;
+}
+
+.form-group input[type="text"]:focus,
+.form-group input[type="date"]:focus,
+.form-group textarea:focus {
   border-color: #ea580c;
   outline: none;
   box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.14);

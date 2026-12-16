@@ -1,25 +1,32 @@
 import os
-import smtplib
-import unicodedata
-from email.message import EmailMessage
-from functools import wraps
-from flask import Flask, render_template, redirect, url_for, request, flash, abort
-from flask_login import LoginManager, login_user, logout_user, login_required, current_user
-from models import db, User, State, Department, FormTemplate
-from sqlalchemy import func, or_
-import os
 import io
 import re
-import html
-import uuid
-from functools import wraps
-from flask import Flask, render_template, redirect, url_for, request, flash, abort, jsonify
-from werkzeug.utils import secure_filename
 import json
-import pymupdf # PyMuPDF
-from flask import Flask, render_template, redirect, url_for, request, flash, abort, jsonify, send_file
-from dotenv import load_dotenv
+import uuid
+import smtplib
+import tempfile
+import threading
+import subprocess
+import unicodedata
+from pathlib import Path
+from shutil import which
+from email.message import EmailMessage
+from functools import wraps
 
+from flask import (
+    Flask, render_template, redirect, url_for,
+    request, flash, abort, jsonify, send_file
+)
+from flask_login import LoginManager, login_user, logout_user, login_required, current_user
+from werkzeug.utils import secure_filename
+from sqlalchemy import func, or_
+from dotenv import load_dotenv
+from docxtpl import DocxTemplate, InlineImage
+from docx.shared import Mm
+from docx import Document
+from PIL import Image, ImageOps
+
+from models import db, User, State, Department, FormTemplate
 
 load_dotenv()
 
@@ -27,18 +34,209 @@ CONTACT_EMAIL_RE = re.compile(
     r"[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+)*"
     r"@(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,63}"
 )
+PLACEHOLDER_RE = re.compile(r"\{\{\s*([a-zA-Z0-9_]+)\s*\}\}")
+DOTTED_LINE = "............................"
+PDF_CONVERSION_SEMAPHORE = threading.Semaphore(2)
+
+PDF_LOADING_SNIPPET = r"""
+<div id="pdf-loading-overlay" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.55);z-index:99999;align-items:center;justify-content:center;">
+  <div style="background:#ffffff;color:#0f172a;padding:24px 30px;border-radius:14px;box-shadow:0 14px 36px rgba(0,0,0,0.25);width:min(90vw,360px);font-family:system-ui,-apple-system,sans-serif;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+      <div style="display:flex;align-items:center;gap:10px;font-size:15px;font-weight:700;">
+        <span style="width:18px;height:18px;border:3px solid #cbd5e1;border-top-color:#0f172a;border-radius:50%;display:inline-block;animation:pdfSpin 0.8s linear infinite;"></span>
+        <span id="pdf-loading-stage">Preparing PDF...</span>
+      </div>
+      <span id="pdf-loading-percent" style="font-size:14px;font-weight:700;color:#0f172a;">0%</span>
+    </div>
+    <div style="width:100%;height:8px;background:#e2e8f0;border-radius:999px;overflow:hidden;">
+      <div id="pdf-loading-bar" style="width:0%;height:100%;background:#0f172a;border-radius:999px;transition:width 0.25s ease;"></div>
+    </div>
+  </div>
+</div>
+<style>@keyframes pdfSpin { to { transform: rotate(360deg); } }</style>
+<script>
+(function() {
+  const overlay = document.getElementById('pdf-loading-overlay');
+  const bar = document.getElementById('pdf-loading-bar');
+  const pctEl = document.getElementById('pdf-loading-percent');
+  const stageEl = document.getElementById('pdf-loading-stage');
+  if (!overlay || !bar || !pctEl || !stageEl) return;
+
+  let progressTimer = null;
+  let hideTimer = null;
+  let active = false;
+  let filledPdfPending = false;
+
+  function setProgress(val) {
+    const clamped = Math.max(0, Math.min(100, Math.round(val)));
+    bar.style.width = clamped + '%';
+    pctEl.textContent = clamped + '%';
+    if (clamped < 25) {
+      stageEl.textContent = 'Preparing fields...';
+    } else if (clamped < 65) {
+      stageEl.textContent = 'Rendering document...';
+    } else if (clamped < 99) {
+      stageEl.textContent = 'Generating PDF...';
+    } else {
+      stageEl.textContent = 'Downloading PDF...';
+    }
+  }
+
+  function hideLoaderNow() {
+    if (!active) return;
+    active = false;
+    clearInterval(progressTimer);
+    clearTimeout(hideTimer);
+    setProgress(100);
+    setTimeout(function() {
+      overlay.style.display = 'none';
+      setProgress(0);
+    }, 150);
+  }
+
+  function showLoader() {
+    clearInterval(progressTimer);
+    clearTimeout(hideTimer);
+    active = true;
+
+    let current = 8;
+    setProgress(current);
+    overlay.style.display = 'flex';
+
+    progressTimer = setInterval(function() {
+      if (!active) return;
+      if (current < 94) {
+        const step = current < 45 ? 7 : (current < 78 ? 4 : 2);
+        current = Math.min(94, current + step);
+        setProgress(current);
+      }
+    }, 250);
+
+    hideTimer = setTimeout(function() {
+      hideLoaderNow();
+    }, 15000);
+  }
+
+  function getDownloadFilename(response) {
+    const disposition = response.headers.get('Content-Disposition') || '';
+    const encodedMatch = disposition.match(/filename\*=UTF-8''([^;]+)/i);
+    if (encodedMatch) {
+      try {
+        return decodeURIComponent(encodedMatch[1].trim().replace(/^"|"$/g, ''));
+      } catch (error) {
+        console.error('Could not decode the PDF filename.', error);
+      }
+    }
+
+    const filenameMatch = disposition.match(/filename="?([^";]+)"?/i);
+    return filenameMatch ? filenameMatch[1].trim() : 'filled.pdf';
+  }
+
+  async function submitFilledPdf(form) {
+    try {
+      const response = await fetch(form.action, {
+        method: (form.method || 'POST').toUpperCase(),
+        body: new FormData(form),
+        credentials: 'same-origin'
+      });
+      const contentType = response.headers.get('Content-Type') || '';
+
+      if (response.ok && contentType.toLowerCase().includes('application/pdf')) {
+        const pdfBlob = await response.blob();
+        const downloadUrl = URL.createObjectURL(pdfBlob);
+        const downloadLink = document.createElement('a');
+        downloadLink.href = downloadUrl;
+        downloadLink.download = getDownloadFilename(response);
+        document.body.appendChild(downloadLink);
+        downloadLink.click();
+        downloadLink.remove();
+        setTimeout(function() {
+          URL.revokeObjectURL(downloadUrl);
+        }, 1000);
+        filledPdfPending = false;
+        hideLoaderNow();
+        return;
+      }
+
+      if (contentType.toLowerCase().includes('text/html')) {
+        const responseHtml = await response.text();
+        filledPdfPending = false;
+        hideLoaderNow();
+        document.open();
+        document.write(responseHtml);
+        document.close();
+      } else {
+        filledPdfPending = false;
+        hideLoaderNow();
+        window.alert('Could not generate the PDF. Please try again.');
+      }
+    } catch (error) {
+      filledPdfPending = false;
+      hideLoaderNow();
+      console.error('Failed to download the filled PDF.', error);
+      window.alert('Could not download the PDF. Please try again.');
+    }
+  }
+
+  function isFilledPdfUrl(u) {
+    return (u || '').includes('/generate') || (u || '').includes('/pdf');
+  }
+
+  document.querySelectorAll('form').forEach(function(form) {
+    const action = form.getAttribute('action') || '';
+    if (action.includes('/generate')) {
+      form.addEventListener('submit', function(event) {
+        event.preventDefault();
+        if (filledPdfPending) return;
+        filledPdfPending = true;
+        showLoader();
+        clearTimeout(hideTimer);
+        submitFilledPdf(form);
+      });
+    } else if (isFilledPdfUrl(action)) {
+      form.addEventListener('submit', showLoader);
+    }
+  });
+
+  document.querySelectorAll('a[href]').forEach(function(link) {
+    const href = link.getAttribute('href') || '';
+    if (isFilledPdfUrl(href)) {
+      link.addEventListener('click', showLoader);
+    }
+  });
+
+  window.addEventListener('blur', function() {
+    if (active && !filledPdfPending) {
+      setTimeout(hideLoaderNow, 400);
+    }
+  });
+
+  document.addEventListener('visibilitychange', function() {
+    if (document.hidden && active && !filledPdfPending) {
+      hideLoaderNow();
+    }
+  });
+})();
+</script>
+</body>
+"""
+
 
 app = Flask(__name__)
-app.config['SECRET_KEY'] = 'swayamghoshna-secret-key-change-in-prod'
-app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///swayamghoshna.db'
+app.config['SECRET_KEY'] = os.getenv('SECRET_KEY', 'swayamghoshna-secret-key-change-in-prod')
+app.config['SQLALCHEMY_DATABASE_URI'] = os.getenv('DATABASE_URL', 'sqlite:///../instance/swayamghoshna.db')
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
-UPLOAD_FOLDER = os.path.join('static', 'uploads', 'blank_pdfs')
-TEMP_MEDIA_FOLDER = os.path.join('static', 'uploads', 'temp_media')
-os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DOCX_UPLOAD_FOLDER = os.path.join(BASE_DIR, 'static', 'uploads', 'docx_templates')
+BLANK_PDF_FOLDER = os.path.join(BASE_DIR, 'static', 'uploads', 'blank_pdfs')
+TEMP_MEDIA_FOLDER = os.path.join(BASE_DIR, 'static', 'uploads', 'temp_media')
+os.makedirs(DOCX_UPLOAD_FOLDER, exist_ok=True)
+os.makedirs(BLANK_PDF_FOLDER, exist_ok=True)
 os.makedirs(TEMP_MEDIA_FOLDER, exist_ok=True)
 
-app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
+app.config['DOCX_UPLOAD_FOLDER'] = DOCX_UPLOAD_FOLDER
+app.config['BLANK_PDF_FOLDER'] = BLANK_PDF_FOLDER
 app.config['TEMP_MEDIA_FOLDER'] = TEMP_MEDIA_FOLDER
 
 db.init_app(app)
@@ -46,6 +244,33 @@ db.init_app(app)
 login_manager = LoginManager()
 login_manager.init_app(app)
 login_manager.login_view = 'login'
+
+
+def resolve_uploaded_file(subfolder_name, filename):
+    if not filename:
+        return None
+    candidates = [
+        os.path.join(BASE_DIR, 'static', 'uploads', subfolder_name, filename),
+        os.path.join(BASE_DIR, '..', r'static \ uploads', subfolder_name, filename),
+        os.path.join(BASE_DIR, '..', 'static', 'uploads', subfolder_name, filename),
+    ]
+    for path in candidates:
+        if os.path.isfile(path):
+            return path
+    return None
+
+
+@app.after_request
+def inject_pdf_loading_overlay(response):
+    if (
+        response.content_type
+        and 'text/html' in response.content_type
+        and not response.direct_passthrough
+    ):
+        html = response.get_data(as_text=True)
+        if '</body>' in html and 'id="pdf-loading-overlay"' not in html:
+            response.set_data(html.replace('</body>', PDF_LOADING_SNIPPET, 1))
+    return response
 
 
 @login_manager.user_loader
@@ -85,6 +310,216 @@ def seed_initial_data():
     db.session.commit()
 
 
+def get_soffice_executable():
+    candidates = [
+        os.getenv('LIBREOFFICE_BIN', '').strip(),
+        'soffice',
+        r'C:\Program Files\LibreOffice\program\soffice.exe',
+        r'C:\Program Files (x86)\LibreOffice\program\soffice.exe',
+    ]
+    for path in candidates:
+        if not path:
+            continue
+        if os.path.isfile(path):
+            return path
+        found = which(path)
+        if found:
+            return found
+    raise FileNotFoundError('LibreOffice (soffice) executable not found.')
+
+
+def extract_docx_fields(docx_path):
+    doc = Document(docx_path)
+    seen = set()
+    fields = []
+
+    def scan_text(text):
+        for key in PLACEHOLDER_RE.findall(text or ''):
+            if key not in seen:
+                seen.add(key)
+                lower_key = key.lower()
+                if 'date' in lower_key:
+                    ftype = 'date'
+                elif any(w in lower_key for w in ('photo', 'signature', 'sign', 'image')):
+                    ftype = 'image'
+                elif any(w in lower_key for w in ('address', 'reason', 'details', 'remark')):
+                    ftype = 'textarea'
+                else:
+                    ftype = 'text'
+
+                fields.append({
+                    'key': key,
+                    'label': key,
+                    'type': ftype,
+                    'order': len(fields) + 1,
+                    'required': True,
+                })
+
+    for p in doc.paragraphs:
+        scan_text(p.text)
+
+    for table in doc.tables:
+        for row in table.rows:
+            for cell in row.cells:
+                for p in cell.paragraphs:
+                    scan_text(p.text)
+
+    return fields
+
+
+def get_sorted_fields(form):
+    try:
+        items = json.loads(form.fields_json or '[]')
+    except Exception:
+        return []
+    if not isinstance(items, list):
+        return []
+    return sorted(
+        [f for f in items if isinstance(f, dict)],
+        key=lambda f: int(f.get('order', 999))
+    )
+
+
+def build_blank_context(fields):
+    context = {}
+    for idx, field in enumerate(fields):
+        key = (field.get('key') or f'field_{idx}').strip()
+        if not key:
+            continue
+        ftype = (field.get('type') or field.get('field_type') or 'text').strip().lower()
+        if ftype in ('image', 'photo', 'signature'):
+            context[key] = '[ Photo / Sign ]'
+        elif ftype == 'textarea':
+            context[key] = f'{DOTTED_LINE}\n{DOTTED_LINE}'
+        else:
+            context[key] = DOTTED_LINE
+    return context
+
+
+def build_passport_inline_image(tpl, img_path, tmpdir, field_key=''):
+    is_signature = any(w in (field_key or '').lower() for w in ('sign', 'signature'))
+    if is_signature:
+        sig_w_mm = 35.0
+        sig_h_mm = 14.0
+        try:
+            with Image.open(img_path) as im:
+                im = ImageOps.exif_transpose(im).convert('RGB')
+                out_path = os.path.join(tmpdir, f'sig_{uuid.uuid4().hex}.jpg')
+                im.save(out_path, format='JPEG', quality=85, optimize=True)
+                return InlineImage(tpl, out_path, width=Mm(sig_w_mm), height=Mm(sig_h_mm))
+        except Exception:
+            return InlineImage(tpl, img_path, width=Mm(sig_w_mm))
+
+    passport_w_mm = 25.0
+    passport_h_mm = 35.0
+    target_ratio = passport_w_mm / passport_h_mm
+
+    try:
+        with Image.open(img_path) as im:
+            im = ImageOps.exif_transpose(im).convert('RGB')
+            w_px, h_px = im.size
+            if w_px > 0 and h_px > 0:
+                img_ratio = w_px / h_px
+                if img_ratio > target_ratio:
+                    new_w = int(round(h_px * target_ratio))
+                    left = max(0, (w_px - new_w) // 2)
+                    im = im.crop((left, 0, left + new_w, h_px))
+                elif img_ratio < target_ratio:
+                    new_h = int(round(w_px / target_ratio))
+                    top = max(0, (h_px - new_h) // 2)
+                    im = im.crop((0, top, w_px, top + new_h))
+
+                im = im.resize((250, 350), Image.Resampling.BILINEAR)
+                cropped_path = os.path.join(tmpdir, f'passport_{uuid.uuid4().hex}.jpg')
+                im.save(cropped_path, format='JPEG', quality=85, optimize=True)
+                return InlineImage(tpl, cropped_path, width=Mm(passport_w_mm), height=Mm(passport_h_mm))
+    except Exception:
+        pass
+
+    return InlineImage(tpl, img_path, width=Mm(passport_w_mm), height=Mm(passport_h_mm))
+
+
+def _convert_docx_via_unoserver(filled_docx_path, generated_pdf_path):
+    unoconvert_bin = which('unoconvert') or 'unoconvert'
+    host = os.getenv('UNOSERVER_HOST', '127.0.0.1').strip() or '127.0.0.1'
+    port = os.getenv('UNOSERVER_PORT', '2003').strip() or '2003'
+    subprocess.run(
+        [
+            unoconvert_bin,
+            '--convert-to',
+            'pdf',
+            '--host',
+            host,
+            '--port',
+            port,
+            filled_docx_path,
+            generated_pdf_path,
+        ],
+        check=True,
+        timeout=20,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    )
+
+
+def render_docx_to_pdf_bytes(docx_template_path, context_data=None, context_builder=None):
+    soffice_bin = get_soffice_executable()
+    use_unoserver = os.getenv('USE_UNOSERVER', '0').strip().lower() in {'1', 'true', 'yes', 'on'}
+
+    with PDF_CONVERSION_SEMAPHORE:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            filled_docx_path = os.path.join(tmpdir, 'filled.docx')
+            generated_pdf_path = os.path.join(tmpdir, 'filled.pdf')
+
+            tpl = DocxTemplate(docx_template_path)
+
+            final_context = dict(context_data or {})
+            if callable(context_builder):
+                built = context_builder(tpl, tmpdir)
+                if isinstance(built, dict):
+                    final_context.update(built)
+
+            tpl.render(final_context)
+            tpl.save(filled_docx_path)
+
+            converted = False
+            if use_unoserver:
+                try:
+                    _convert_docx_via_unoserver(filled_docx_path, generated_pdf_path)
+                    converted = os.path.isfile(generated_pdf_path)
+                except Exception:
+                    converted = False
+
+            if not converted:
+                profile_dir = Path(os.path.join(tmpdir, 'lo_profile'))
+                profile_dir.mkdir(parents=True, exist_ok=True)
+
+                subprocess.run(
+                    [
+                        soffice_bin,
+                        f'-env:UserInstallation={profile_dir.as_uri()}',
+                        '--headless',
+                        '--norestore',
+                        '--nofirststartwizard',
+                        '--convert-to',
+                        'pdf',
+                        '--outdir',
+                        tmpdir,
+                        filled_docx_path,
+                    ],
+                    check=True,
+                    timeout=30,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                )
+
+            if not os.path.isfile(generated_pdf_path):
+                raise RuntimeError('LibreOffice did not produce output PDF.')
+
+            with open(generated_pdf_path, 'rb') as f:
+                return f.read()
+
+
 @app.route('/')
 def index():
     state_id = request.args.get('state_id', type=int)
@@ -118,8 +553,8 @@ def index():
         Department.query.order_by(Department.name.asc()).all()
     )
     languages = [
-        language
-        for (language,) in (
+        lang
+        for (lang,) in (
             db.session.query(FormTemplate.language)
             .filter(
                 FormTemplate.status == 'verified',
@@ -170,6 +605,7 @@ def index():
         search_q=q
     )
 
+
 @app.route('/admin/login', methods=['GET', 'POST'])
 def login():
     if current_user.is_authenticated:
@@ -192,11 +628,13 @@ def login():
 
     return render_template('login.html')
 
+
 @app.route('/logout')
 @login_required
 def logout():
     logout_user()
     return redirect(url_for('login'))
+
 
 @app.route('/about')
 def about():
@@ -207,6 +645,7 @@ def about():
         total_forms=total_forms,
         total_states=total_states
     )
+
 
 @app.route('/contact', methods=['GET', 'POST'])
 def contact():
@@ -278,6 +717,7 @@ def contact():
 
     return render_template('public/contact.html', submitted=submitted)
 
+
 @app.route('/privacy-policy')
 def privacy_policy():
     return render_template('public/legal.html', page='privacy')
@@ -297,6 +737,7 @@ def disclaimer():
 def cookie_policy():
     return render_template('public/legal.html', page='cookies')
 
+
 @app.route('/schemes')
 def all_schemes():
     return render_template('public/schemes.html')
@@ -308,6 +749,7 @@ def admin_dashboard():
     forms = FormTemplate.query.order_by(FormTemplate.created_at.desc()).all()
     return render_template('admin/dashboard.html', forms=forms)
 
+
 @app.route("/admin/forms/<int:form_id>/delete", methods=["POST"])
 @login_required
 def admin_delete_form(form_id):
@@ -316,6 +758,7 @@ def admin_delete_form(form_id):
     db.session.commit()
     flash("Format deleted successfully.", "success")
     return redirect(url_for("admin_dashboard"))
+
 
 @app.route('/superadmin/users', methods=['GET', 'POST'])
 @login_required
@@ -386,6 +829,7 @@ def superadmin_masters():
     states = State.query.order_by(State.name.asc()).all()
     return render_template('superadmin/masters.html', states=states)
 
+
 def generate_unique_slug(title):
     base_slug = re.sub(r'[^a-z0-9]+', '-', title.lower()).strip('-')
     if not base_slug:
@@ -416,15 +860,24 @@ def admin_upload_form():
         context_info = request.form.get('context_info', '').strip()
         process_steps = request.form.get('process_steps', '').strip()
         required_docs = request.form.get('required_docs', '').strip()
-        pdf_file = request.files.get('blank_pdf')
+        docx_file = request.files.get('docx_template')
+        blank_pdf_file = request.files.get('blank_pdf')
 
-        if not pdf_file or not pdf_file.filename.lower().endswith('.pdf'):
-            flash('Please upload a valid PDF file.', 'danger')
+        if not docx_file or not docx_file.filename.lower().endswith('.docx'):
+            flash('Please upload a valid .docx template file.', 'danger')
             return redirect(url_for('admin_upload_form'))
 
-        unique_filename = f"{uuid.uuid4().hex}_{secure_filename(pdf_file.filename)}"
-        pdf_path = os.path.join(app.config['UPLOAD_FOLDER'], unique_filename)
-        pdf_file.save(pdf_path)
+        unique_docx_name = f"{uuid.uuid4().hex}_{secure_filename(docx_file.filename)}"
+        docx_path = os.path.join(app.config['DOCX_UPLOAD_FOLDER'], unique_docx_name)
+        docx_file.save(docx_path)
+
+        unique_blank_pdf_name = ''
+        if blank_pdf_file and blank_pdf_file.filename and blank_pdf_file.filename.lower().endswith('.pdf'):
+            unique_blank_pdf_name = f"{uuid.uuid4().hex}_{secure_filename(blank_pdf_file.filename)}"
+            blank_pdf_path = os.path.join(app.config['BLANK_PDF_FOLDER'], unique_blank_pdf_name)
+            blank_pdf_file.save(blank_pdf_path)
+
+        detected_fields = extract_docx_fields(docx_path)
 
         new_form = FormTemplate(
             title=title,
@@ -435,19 +888,22 @@ def admin_upload_form():
             context_info=context_info,
             process_steps=process_steps,
             required_docs=required_docs,
-            blank_pdf_filename=unique_filename,
+            blank_pdf_filename=unique_blank_pdf_name,
+            docx_template_filename=unique_docx_name,
+            fields_json=json.dumps(detected_fields, ensure_ascii=False),
             status='pending',
             created_by=current_user.id
         )
         db.session.add(new_form)
         db.session.commit()
 
-        flash('Form uploaded! Now map the fillable fields on the PDF.', 'success')
+        flash('.docx template uploaded! Set field Label, Type & Order.', 'success')
         return redirect(url_for('admin_dashboard'))
 
     states = State.query.order_by(State.name.asc()).all()
     first_state_depts = Department.query.filter_by(state_id=states[0].id).all() if states else []
     return render_template('admin/upload_form.html', states=states, departments=first_state_depts)
+
 
 @app.route('/admin/map/<int:form_id>', methods=['GET', 'POST'])
 @login_required
@@ -462,38 +918,13 @@ def admin_map_fields(form_id):
             json.loads(fields_data)
             form.fields_json = fields_data
             db.session.commit()
-            flash('Field coordinates saved successfully!', 'success')
+            flash('Field configuration saved successfully!', 'success')
         except ValueError:
             flash('Invalid field data format.', 'danger')
         return redirect(url_for('admin_map_fields', form_id=form.id))
 
-    pdf_path = os.path.join(app.config['UPLOAD_FOLDER'], form.blank_pdf_filename)
-    doc = pymupdf.open(pdf_path)
-    total_pages = len(doc)
-    doc.close()
-
-    return render_template('admin/map_fields.html', form=form, total_pages=total_pages)
-
-
-@app.route('/admin/pdf-page-image/<int:form_id>/<int:page_num>')
-@login_required
-def pdf_page_image(form_id, page_num):
-    form = db.session.get(FormTemplate, form_id)
-    if not form:
-        abort(404)
-
-    pdf_path = os.path.join(app.config['UPLOAD_FOLDER'], form.blank_pdf_filename)
-    doc = pymupdf.open(pdf_path)
-    if page_num < 0 or page_num >= len(doc):
-        doc.close()
-        abort(404)
-
-    page = doc.load_page(page_num)
-    pix = page.get_pixmap(dpi=150)
-    img_bytes = pix.tobytes("png")
-    doc.close()
-
-    return send_file(io.BytesIO(img_bytes), mimetype='image/png')
+    fields = get_sorted_fields(form)
+    return render_template('admin/map_fields.html', form=form, fields=fields)
 
 
 @app.route('/admin/toggle-verify/<int:form_id>', methods=['POST'])
@@ -512,130 +943,112 @@ def admin_toggle_verify(form_id):
 @app.route('/form/<int:form_id>')
 def form_detail(form_id):
     form = FormTemplate.query.filter_by(id=form_id, status='verified').first_or_404()
-    try:
-        fields = json.loads(form.fields_json or '[]')
-    except Exception:
-        fields = []
+    fields = get_sorted_fields(form)
     return render_template('public/detail.html', form=form, fields=fields)
+
+
+@app.route('/form/<int:form_id>/blank-pdf')
+def download_blank_pdf(form_id):
+    form = FormTemplate.query.filter_by(id=form_id, status='verified').first_or_404()
+
+    blank_pdf_path = resolve_uploaded_file('blank_pdfs', form.blank_pdf_filename)
+    if blank_pdf_path:
+        return send_file(
+            blank_pdf_path,
+            mimetype='application/pdf',
+            as_attachment=True,
+            download_name=f'{form.slug}_blank.pdf'
+        )
+
+    if not form.docx_template_filename:
+        flash('No .docx template attached to this form.', 'danger')
+        return redirect(url_for('form_detail', form_id=form.id))
+
+    docx_path = resolve_uploaded_file('docx_templates', form.docx_template_filename)
+    if not docx_path:
+        flash('.docx template file not found on server.', 'danger')
+        return redirect(url_for('form_detail', form_id=form.id))
+
+    fields = get_sorted_fields(form)
+    blank_context = build_blank_context(fields)
+
+    try:
+        pdf_bytes = render_docx_to_pdf_bytes(docx_path, context_data=blank_context)
+    except Exception:
+        app.logger.exception('Failed to generate blank PDF from DOCX via LibreOffice.')
+        flash('Could not generate blank PDF.', 'danger')
+        return redirect(url_for('form_detail', form_id=form.id))
+
+    return send_file(
+        io.BytesIO(pdf_bytes),
+        mimetype='application/pdf',
+        as_attachment=True,
+        download_name=f'{form.slug}_blank.pdf'
+    )
+
 
 @app.route('/form/<int:form_id>/generate', methods=['POST'])
 def generate_filled_pdf(form_id):
     form = FormTemplate.query.filter_by(id=form_id, status='verified').first_or_404()
+    fields = get_sorted_fields(form)
+
+    if not form.docx_template_filename:
+        flash('No .docx template attached to this form.', 'danger')
+        return redirect(url_for('form_detail', form_id=form.id))
+
+    docx_path = resolve_uploaded_file('docx_templates', form.docx_template_filename)
+    if not docx_path:
+        flash('.docx template file not found on server.', 'danger')
+        return redirect(url_for('form_detail', form_id=form.id))
+
+    def build_context(tpl, tmpdir):
+        ctx = {}
+        for idx, field in enumerate(fields):
+            key = field.get('key') or f'field_{idx}'
+            ftype = (field.get('type') or 'text').lower()
+            input_name = field.get('key') or f'field_{idx}'
+
+            if ftype in ('image', 'photo', 'signature'):
+                uploaded = request.files.get(input_name) or request.files.get(f'field_{idx}')
+                if uploaded and uploaded.filename:
+                    img_bytes = uploaded.read()
+                    if img_bytes:
+                        img_path = os.path.join(tmpdir, f'{key}_{secure_filename(uploaded.filename)}')
+                        with open(img_path, 'wb') as img_f:
+                            img_f.write(img_bytes)
+                        ctx[key] = build_passport_inline_image(tpl, img_path, tmpdir, field_key=key)
+                    else:
+                        ctx[key] = ''
+                else:
+                    ctx[key] = ''
+            else:
+                val = request.form.get(input_name)
+                if val is None:
+                    val = request.form.get(f'field_{idx}', '')
+                cleaned_val = ' '.join(val.strip().split())
+                if ftype == 'date' and re.fullmatch(r'\d{4}-\d{2}-\d{2}', cleaned_val):
+                    yyyy, mm, dd = cleaned_val.split('-')
+                    cleaned_val = f'{dd}-{mm}-{yyyy}'
+                ctx[key] = cleaned_val
+        return ctx
+
     try:
-        fields = json.loads(form.fields_json or '[]')
+        pdf_bytes = render_docx_to_pdf_bytes(docx_path, context_builder=build_context)
     except Exception:
-        fields = []
-
-    pdf_path = os.path.join(app.config['UPLOAD_FOLDER'], form.blank_pdf_filename)
-    doc = pymupdf.open(pdf_path)
-
-    fonts_dir = os.path.join(app.root_path, 'static', 'fonts')
-    windows_fonts_dir = os.path.join(os.environ.get('WINDIR', ''), 'Fonts')
-    kokila_font_path = os.path.join(windows_fonts_dir, 'kokila.ttf')
-    if os.path.isfile(kokila_font_path):
-        archive = pymupdf.Archive(windows_fonts_dir)
-        pdf_font_family = 'Kokila'
-        pdf_font_filename = 'kokila.ttf'
-    else:
-        archive = pymupdf.Archive(fonts_dir)
-        pdf_font_family = 'NotoDeva'
-        pdf_font_filename = 'NotoSansDevanagari-Regular.ttf'
-        app.logger.warning(
-            'Kokila font not found in Windows Fonts; using Noto Sans Devanagari for generated PDFs.'
-        )
-
-    for idx, field in enumerate(fields):
-        page_num = int(field.get('page', 0))
-        if page_num < 0 or page_num >= len(doc):
-            continue
-
-        page = doc.load_page(page_num)
-        page_rect = page.rect
-
-        x_pct = float(field.get('x', 0)) / 100.0
-        y_pct = float(field.get('y', 0)) / 100.0
-        w_pct = float(field.get('w', 0)) / 100.0
-        h_pct = float(field.get('h', 0)) / 100.0
-
-        x0 = x_pct * page_rect.width
-        y0 = y_pct * page_rect.height
-        x1 = (x_pct + w_pct) * page_rect.width
-        y1 = (y_pct + h_pct) * page_rect.height
-        box_rect = pymupdf.Rect(x0, y0, x1, y1)
-
-        field_type = field.get('type', 'text')
-        input_name = f"field_{idx}"
-
-        if field_type == 'text':
-            val = request.form.get(input_name, '').strip()
-            if val:
-                font_size = float(field.get('font_size', 11))
-                safe_val = html.escape(val)
-                css = f"""
-                @font-face {{
-                    font-family: '{pdf_font_family}';
-                    src: url('{pdf_font_filename}');
-                }}
-                body {{
-                    font-family: '{pdf_font_family}', sans-serif;
-                    font-size: {font_size}pt;
-                    color: #000000;
-                    margin: 0;
-                    padding: 0;
-                    line-height: 1.2;
-                }}
-                """
-                text_rect = pymupdf.Rect(x0, y0, x1, max(y1, y0 + font_size + 10))
-                page.insert_htmlbox(text_rect, safe_val, css=css, archive=archive, scale_low=0.5)
-
-        elif field_type in ('photo', 'signature'):
-            uploaded = request.files.get(input_name)
-            if uploaded and uploaded.filename:
-                img_bytes = uploaded.read()
-                if img_bytes:
-                    page.insert_image(box_rect, stream=img_bytes, keep_proportion=True)
+        app.logger.exception('Failed to generate PDF from DOCX via LibreOffice.')
+        flash('Could not generate PDF from DOCX template.', 'danger')
+        return redirect(url_for('form_detail', form_id=form.id))
 
     form.download_count = (form.download_count or 0) + 1
     db.session.commit()
 
-    output_buffer = io.BytesIO()
-    doc.save(output_buffer)
-    doc.close()
-    output_buffer.seek(0)
-
-    safe_title = re.sub(r'[\\/*?:"<>|]', '', form.title).strip().replace(' ', '_')
-    if not safe_title:
-        safe_title = f"Form_{form.id}"
-    download_name = f"Self_Declaration_Filled.pdf"
-
     return send_file(
-        output_buffer,
+        io.BytesIO(pdf_bytes),
         mimetype='application/pdf',
         as_attachment=True,
-        download_name=download_name
+        download_name=f'{form.slug}_filled.pdf'
     )
 
-
-@app.route('/form/<int:form_id>/download-blank')
-def download_blank_pdf(form_id):
-    form = FormTemplate.query.filter_by(id=form_id, status='verified').first_or_404()
-    pdf_path = os.path.abspath(os.path.join(app.config['UPLOAD_FOLDER'], form.blank_pdf_filename))
-
-    if not os.path.isfile(pdf_path):
-        flash('Blank PDF file not found on server.', 'danger')
-        return redirect(url_for('form_detail', form_id=form.id))
-
-    safe_title = re.sub(r'[\\/*?:"<>|]', '', form.title).strip().replace(' ', '_')
-    if not safe_title:
-        safe_title = f"Form_{form.id}"
-    download_name = f"{safe_title}_Blank.pdf"
-
-    return send_file(
-        pdf_path,
-        mimetype='application/pdf',
-        as_attachment=True,
-        download_name=download_name
-    )
 
 @app.route('/browse')
 def browse():
@@ -670,6 +1083,9 @@ def browse():
         selected_lang=language
     )
 
+
+
+
 @app.route('/formats')
 def all_formats():
     q = request.args.get('q', '').strip()
@@ -680,7 +1096,7 @@ def all_formats():
     query = FormTemplate.query.filter_by(status='verified')
 
     if q:
-        search_pattern = f"%{q}%"
+        search_pattern = f'%{q}%'
         query = query.outerjoin(State).outerjoin(Department).filter(
             db.or_(
                 FormTemplate.title.ilike(search_pattern),
@@ -718,6 +1134,7 @@ def all_formats():
         selected_dept=dept_id,
         selected_language=language
     )
+
 
 
 if __name__ == '__main__':

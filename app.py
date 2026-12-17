@@ -38,6 +38,33 @@ PLACEHOLDER_RE = re.compile(r"\{\{\s*([a-zA-Z0-9_]+)\s*\}\}")
 DOTTED_LINE = "............................"
 PDF_CONVERSION_SEMAPHORE = threading.Semaphore(2)
 
+
+def is_optional_field_name(field_name):
+    lower_name = (field_name or '').lower()
+    return lower_name.startswith('opt_') or lower_name.endswith('_optional')
+
+
+def clean_optional_field_label(field_name, label):
+    clean_label = (label or field_name or '').strip()
+    if is_optional_field_name(field_name):
+        if clean_label.lower().startswith('opt_'):
+            clean_label = clean_label[4:].strip()
+        if clean_label.lower().endswith('_optional'):
+            clean_label = clean_label[:-9].strip()
+    return clean_label or field_name
+
+
+def normalize_field_metadata(field, idx=0):
+    normalized = dict(field)
+    key = str(normalized.get('key') or f'field_{idx}').strip()
+    normalized['key'] = key
+    normalized['required'] = not is_optional_field_name(key)
+    normalized['label'] = clean_optional_field_label(
+        key,
+        normalized.get('label') or normalized.get('field_label') or key,
+    )
+    return normalized
+
 PDF_LOADING_SNIPPET = r"""
 <div id="pdf-loading-overlay" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.55);z-index:99999;align-items:center;justify-content:center;">
   <div style="background:#ffffff;color:#0f172a;padding:24px 30px;border-radius:14px;box-shadow:0 14px 36px rgba(0,0,0,0.25);width:min(90vw,360px);font-family:system-ui,-apple-system,sans-serif;">
@@ -349,10 +376,10 @@ def extract_docx_fields(docx_path):
 
                 fields.append({
                     'key': key,
-                    'label': key,
+                    'label': clean_optional_field_label(key, key),
                     'type': ftype,
                     'order': len(fields) + 1,
-                    'required': True,
+                    'required': not is_optional_field_name(key),
                 })
 
     for p in doc.paragraphs:
@@ -374,8 +401,13 @@ def get_sorted_fields(form):
         return []
     if not isinstance(items, list):
         return []
+    normalized_fields = [
+        normalize_field_metadata(f, idx)
+        for idx, f in enumerate(items)
+        if isinstance(f, dict)
+    ]
     return sorted(
-        [f for f in items if isinstance(f, dict)],
+        normalized_fields,
         key=lambda f: int(f.get('order', 999))
     )
 
@@ -386,8 +418,11 @@ def build_blank_context(fields):
         key = (field.get('key') or f'field_{idx}').strip()
         if not key:
             continue
+        optional = is_optional_field_name(key)
         ftype = (field.get('type') or field.get('field_type') or 'text').strip().lower()
-        if ftype in ('image', 'photo', 'signature'):
+        if optional:
+            context[key] = ''
+        elif ftype in ('image', 'photo', 'signature'):
             context[key] = '[ Photo / Sign ]'
         elif ftype == 'textarea':
             context[key] = f'{DOTTED_LINE}\n{DOTTED_LINE}'
@@ -1000,6 +1035,25 @@ def generate_filled_pdf(form_id):
     if not docx_path:
         flash('.docx template file not found on server.', 'danger')
         return redirect(url_for('form_detail', form_id=form.id))
+
+    for idx, field in enumerate(fields):
+        key = field.get('key') or f'field_{idx}'
+        if is_optional_field_name(key):
+            continue
+
+        ftype = (field.get('type') or 'text').lower()
+        if ftype in ('image', 'photo', 'signature'):
+            uploaded = request.files.get(key) or request.files.get(f'field_{idx}')
+            if not uploaded or not uploaded.filename:
+                flash(f'Please upload: {field.get("label") or key}.', 'danger')
+                return redirect(url_for('form_detail', form_id=form.id))
+        else:
+            val = request.form.get(key)
+            if val is None:
+                val = request.form.get(f'field_{idx}', '')
+            if not val.strip():
+                flash(f'Please fill: {field.get("label") or key}.', 'danger')
+                return redirect(url_for('form_detail', form_id=form.id))
 
     def build_context(tpl, tmpdir):
         ctx = {}

@@ -62,8 +62,7 @@ Download | Self-Declaration{% endblock %} {% block extra_css %}
         ('field_' ~ loop.index0) %} {% set f_label = f.get('label') or
         f.get('field_label') or f_key %} {% set f_type = f.get('type') or
         f.get('field_type') or 'text' %} {% set f_req = f.get('required',
-        f.get('is_required', True)) %} {% set req_attr = 'required' if f_req
-        else '' %}
+        f.get('is_required', True)) %}
 
         <div class="form-group">
           <label for="field_{{ loop.index0 }}">
@@ -76,9 +75,7 @@ Download | Self-Declaration{% endblock %} {% block extra_css %}
             name="{{ f_key }}"
             rows="3"
             placeholder="Enter {{ f_label }}"
-            {{
-            req_attr
-            }}
+            {% if f_req %}required{% endif %}
           ></textarea>
           {% elif f_type == 'number' %}
           <input
@@ -86,18 +83,14 @@ Download | Self-Declaration{% endblock %} {% block extra_css %}
             id="field_{{ loop.index0 }}"
             name="{{ f_key }}"
             placeholder="Enter {{ f_label }}"
-            {{
-            req_attr
-            }}
+            {% if f_req %}required{% endif %}
           />
           {% elif f_type == 'date' %}
           <input
             type="date"
             id="field_{{ loop.index0 }}"
             name="{{ f_key }}"
-            {{
-            req_attr
-            }}
+            {% if f_req %}required{% endif %}
           />
           {% elif f_type in ('image', 'photo', 'signature') %}
           <div class="file-upload-box">
@@ -106,9 +99,7 @@ Download | Self-Declaration{% endblock %} {% block extra_css %}
               id="field_{{ loop.index0 }}"
               name="{{ f_key }}"
               accept="image/png, image/jpeg, image/jpg"
-              {{
-              req_attr
-              }}
+              {% if f_req %}required{% endif %}
             />
             <small>Upload clear image (JPG or PNG)</small>
           </div>
@@ -118,9 +109,7 @@ Download | Self-Declaration{% endblock %} {% block extra_css %}
             id="field_{{ loop.index0 }}"
             name="{{ f_key }}"
             placeholder="Enter {{ f_label }}"
-            {{
-            req_attr
-            }}
+            {% if f_req %}required{% endif %}
           />
           {% endif %}
         </div>

@@ -840,6 +840,7 @@ def admin_edit_form(form_id):
         new_docx_filename = None
         new_blank_pdf_filename = None
         new_file_paths = []
+        refreshed_fields = None
 
         if has_new_docx:
             docx_safe_name = secure_filename(docx_file.filename) or 'template.docx'
@@ -848,12 +849,37 @@ def admin_edit_form(form_id):
             docx_file.save(new_docx_path)
             new_file_paths.append(new_docx_path)
             try:
-                extract_docx_fields(new_docx_path)
+                detected_fields = extract_docx_fields(new_docx_path)
             except Exception:
                 os.remove(new_docx_path)
                 app.logger.exception('Failed to validate uploaded DOCX path=%s', new_docx_path)
                 flash('The uploaded DOCX template could not be opened.', 'danger')
                 return redirect(url_for('admin_edit_form', form_id=form.id))
+
+            existing_fields = {
+                field['key']: field
+                for field in get_sorted_fields(form)
+            }
+            detected_keys = {field['key'] for field in detected_fields}
+            next_order = max(
+                (
+                    int(field.get('order', 0))
+                    for key, field in existing_fields.items()
+                    if key in detected_keys
+                ),
+                default=0,
+            ) + 1
+            refreshed_fields = []
+            for detected_field in detected_fields:
+                existing_field = existing_fields.get(detected_field['key'])
+                if existing_field:
+                    for setting in ('label', 'type', 'order'):
+                        if setting in existing_field:
+                            detected_field[setting] = existing_field[setting]
+                else:
+                    detected_field['order'] = next_order
+                    next_order += 1
+                refreshed_fields.append(detected_field)
 
         if has_new_blank_pdf:
             pdf_safe_name = secure_filename(blank_pdf_file.filename) or 'blank.pdf'
@@ -879,6 +905,7 @@ def admin_edit_form(form_id):
         if has_new_docx:
             form.docx_template_filename = new_docx_filename
             form.blank_pdf_filename = new_blank_pdf_filename or ''
+            form.fields_json = json.dumps(refreshed_fields, ensure_ascii=False)
         elif has_new_blank_pdf:
             form.blank_pdf_filename = new_blank_pdf_filename
 
@@ -904,6 +931,10 @@ def admin_edit_form(form_id):
                     os.remove(path)
                 except OSError:
                     app.logger.exception('Could not remove replaced form file: %s', path)
+
+        if has_new_docx:
+            flash('DOCX template updated. Review and set the form fields.', 'success')
+            return redirect(url_for('admin_map_fields', form_id=form.id))
 
         flash('Form updated successfully.', 'success')
         return redirect(url_for('admin_dashboard'))

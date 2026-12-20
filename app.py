@@ -22,6 +22,7 @@ from werkzeug.utils import secure_filename
 from sqlalchemy import func, or_
 from dotenv import load_dotenv
 from docxtpl import DocxTemplate, InlineImage
+from jinja2 import TemplateSyntaxError
 from docx.shared import Mm
 from docx import Document
 from PIL import Image, ImageOps
@@ -514,7 +515,16 @@ def render_docx_to_pdf_bytes(docx_template_path, context_data=None, context_buil
                 if isinstance(built, dict):
                     final_context.update(built)
 
-            tpl.render(final_context)
+            try:
+                tpl.render(final_context)
+            except TemplateSyntaxError as exc:
+                app.logger.exception(
+                    'DOCX rendering failed: path=%s token=%r line=%s',
+                    docx_template_path,
+                    exc.message,
+                    exc.lineno,
+                )
+                raise
             tpl.save(filled_docx_path)
 
             converted = False
@@ -785,6 +795,131 @@ def admin_dashboard():
     return render_template('admin/dashboard.html', forms=forms)
 
 
+@app.route('/admin/forms/<int:form_id>/edit', methods=['GET', 'POST'])
+@login_required
+def admin_edit_form(form_id):
+    form = FormTemplate.query.get_or_404(form_id)
+
+    if request.method == 'POST':
+        title = request.form.get('title', '').strip()
+        state_id = request.form.get('state_id', type=int)
+        department_id = request.form.get('department_id', type=int)
+        language = request.form.get('language', '').strip()
+        state = db.session.get(State, state_id) if state_id else None
+        department = db.session.get(Department, department_id) if department_id else None
+
+        if not title or not state or not department or department.state_id != state.id or not language:
+            flash('Please provide a valid title, state, department, and language.', 'danger')
+            return redirect(url_for('admin_edit_form', form_id=form.id))
+
+        docx_file = request.files.get('docx_template')
+        blank_pdf_file = request.files.get('blank_pdf')
+        has_new_docx = bool(docx_file and docx_file.filename)
+        has_new_blank_pdf = bool(blank_pdf_file and blank_pdf_file.filename)
+
+        if has_new_docx and not docx_file.filename.lower().endswith('.docx'):
+            flash('Please upload a valid .docx template file.', 'danger')
+            return redirect(url_for('admin_edit_form', form_id=form.id))
+        if has_new_blank_pdf and not blank_pdf_file.filename.lower().endswith('.pdf'):
+            flash('Please upload a valid .pdf file.', 'danger')
+            return redirect(url_for('admin_edit_form', form_id=form.id))
+
+        if title != form.title:
+            base_slug = re.sub(r'[^a-z0-9]+', '-', title.lower()).strip('-') or 'form'
+            slug = base_slug
+            counter = 1
+            while FormTemplate.query.filter(
+                FormTemplate.slug == slug,
+                FormTemplate.id != form.id,
+            ).first():
+                slug = f'{base_slug}-{counter}'
+                counter += 1
+        else:
+            slug = form.slug
+
+        new_docx_filename = None
+        new_blank_pdf_filename = None
+        new_file_paths = []
+
+        if has_new_docx:
+            docx_safe_name = secure_filename(docx_file.filename) or 'template.docx'
+            new_docx_filename = f'{uuid.uuid4().hex}_{docx_safe_name}'
+            new_docx_path = os.path.join(app.config['DOCX_UPLOAD_FOLDER'], new_docx_filename)
+            docx_file.save(new_docx_path)
+            new_file_paths.append(new_docx_path)
+            try:
+                extract_docx_fields(new_docx_path)
+            except Exception:
+                os.remove(new_docx_path)
+                app.logger.exception('Failed to validate uploaded DOCX path=%s', new_docx_path)
+                flash('The uploaded DOCX template could not be opened.', 'danger')
+                return redirect(url_for('admin_edit_form', form_id=form.id))
+
+        if has_new_blank_pdf:
+            pdf_safe_name = secure_filename(blank_pdf_file.filename) or 'blank.pdf'
+            new_blank_pdf_filename = f'{uuid.uuid4().hex}_{pdf_safe_name}'
+            new_blank_pdf_path = os.path.join(
+                app.config['BLANK_PDF_FOLDER'],
+                new_blank_pdf_filename,
+            )
+            blank_pdf_file.save(new_blank_pdf_path)
+            new_file_paths.append(new_blank_pdf_path)
+
+        old_docx_filename = form.docx_template_filename
+        old_blank_pdf_filename = form.blank_pdf_filename
+        form.title = title
+        form.slug = slug
+        form.state_id = state.id
+        form.department_id = department.id
+        form.language = language
+        form.context_info = request.form.get('context_info', '').strip()
+        form.process_steps = request.form.get('process_steps', '').strip()
+        form.required_docs = request.form.get('required_docs', '').strip()
+
+        if has_new_docx:
+            form.docx_template_filename = new_docx_filename
+            form.blank_pdf_filename = new_blank_pdf_filename or ''
+        elif has_new_blank_pdf:
+            form.blank_pdf_filename = new_blank_pdf_filename
+
+        try:
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+            for path in new_file_paths:
+                if os.path.isfile(path):
+                    os.remove(path)
+            app.logger.exception('Failed to update form %s.', form.id)
+            flash('Could not save the form changes.', 'danger')
+            return redirect(url_for('admin_edit_form', form_id=form.id))
+
+        old_file_paths = []
+        if has_new_docx:
+            old_file_paths.append(resolve_uploaded_file('docx_templates', old_docx_filename))
+        if has_new_docx or has_new_blank_pdf:
+            old_file_paths.append(resolve_uploaded_file('blank_pdfs', old_blank_pdf_filename))
+        for path in old_file_paths:
+            if path and os.path.isfile(path):
+                try:
+                    os.remove(path)
+                except OSError:
+                    app.logger.exception('Could not remove replaced form file: %s', path)
+
+        flash('Form updated successfully.', 'success')
+        return redirect(url_for('admin_dashboard'))
+
+    states = State.query.order_by(State.name.asc()).all()
+    departments = Department.query.filter_by(
+        state_id=form.state_id
+    ).order_by(Department.name.asc()).all()
+    return render_template(
+        'admin/edit_form.html',
+        form=form,
+        states=states,
+        departments=departments,
+    )
+
+
 @app.route("/admin/forms/<int:form_id>/delete", methods=["POST"])
 @login_required
 def admin_delete_form(form_id):
@@ -1009,6 +1144,9 @@ def download_blank_pdf(form_id):
 
     try:
         pdf_bytes = render_docx_to_pdf_bytes(docx_path, context_data=blank_context)
+    except TemplateSyntaxError:
+        flash('Could not generate blank PDF.', 'danger')
+        return redirect(url_for('form_detail', form_id=form.id))
     except Exception:
         app.logger.exception('Failed to generate blank PDF from DOCX via LibreOffice.')
         flash('Could not generate blank PDF.', 'danger')
@@ -1088,6 +1226,9 @@ def generate_filled_pdf(form_id):
 
     try:
         pdf_bytes = render_docx_to_pdf_bytes(docx_path, context_builder=build_context)
+    except TemplateSyntaxError:
+        flash('Could not generate PDF from DOCX template.', 'danger')
+        return redirect(url_for('form_detail', form_id=form.id))
     except Exception:
         app.logger.exception('Failed to generate PDF from DOCX via LibreOffice.')
         flash('Could not generate PDF from DOCX template.', 'danger')

@@ -1,0 +1,154 @@
+{% extends "base.html" %} {% block title %}Edit Form - Self-Declaration{% endblock
+%} {% block extra_css %}
+<link
+  rel="stylesheet"
+  href="{{ url_for('static', filename='css/admin_upload.css') }}"
+/>
+{% endblock %} {% block content %}
+<div class="container">
+  <div class="page-header">
+    <div>
+      <h1>Edit Self-Declaration Form</h1>
+      <p>Update form information and template files</p>
+    </div>
+    <a href="{{ url_for('admin_dashboard') }}" class="btn-back"
+      >&larr; Back to Dashboard</a
+    >
+  </div>
+
+  <div class="upload-card">
+    <form
+      method="POST"
+      action="{{ url_for('admin_edit_form', form_id=form.id) }}"
+      enctype="multipart/form-data"
+    >
+      <div class="form-grid">
+        <div class="form-group full-width">
+          <label for="title">Form Title *</label>
+          <input
+            type="text"
+            id="title"
+            name="title"
+            value="{{ form.title }}"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="state_id">State *</label>
+          <select id="state_id" name="state_id" required>
+            {% for s in states %}
+            <option value="{{ s.id }}" {% if s.id == form.state_id %}selected{% endif %}>
+              {{ s.name }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="department_id">Department *</label>
+          <select id="department_id" name="department_id" required>
+            {% for d in departments %}
+            <option value="{{ d.id }}" {% if d.id == form.department_id %}selected{% endif %}>
+              {{ d.name }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="language">Form Language *</label>
+          <select id="language" name="language" required>
+            {% for language in ['Marathi', 'English', 'Hindi'] %}
+            <option value="{{ language }}" {% if language == form.language %}selected{% endif %}>
+              {{ language }}
+            </option>
+            {% endfor %}
+            {% if form.language not in ['Marathi', 'English', 'Hindi'] %}
+            <option value="{{ form.language }}" selected>{{ form.language }}</option>
+            {% endif %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="docx_template">Official DOCX Template File (Optional)</label>
+          <input
+            type="file"
+            id="docx_template"
+            name="docx_template"
+            accept=".docx"
+          />
+          <span>{{ form.docx_template_filename or 'No DOCX template attached' }}</span>
+        </div>
+
+        <div class="form-group full-width">
+          <label for="blank_pdf"
+            >Blank PDF File (Optional - Instant Download)</label
+          >
+          <input
+            type="file"
+            id="blank_pdf"
+            name="blank_pdf"
+            accept=".pdf,application/pdf"
+          />
+          <span>{{ form.blank_pdf_filename or 'No blank PDF uploaded' }}</span>
+        </div>
+
+        <div class="form-group full-width">
+          <label for="context_info">Purpose / Where is this form used?</label>
+          <textarea
+            id="context_info"
+            name="context_info"
+            rows="3"
+            placeholder="Explain clearly when and why an applicant needs this declaration..."
+          >{{ form.context_info or '' }}</textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="process_steps">Submission Process (Step-by-Step)</label>
+          <textarea
+            id="process_steps"
+            name="process_steps"
+            rows="4"
+            placeholder="1. Fill and print the form&#10;2. Attach required documents&#10;3. Submit at Setu / Maha e-Seva Kendra"
+          >{{ form.process_steps or '' }}</textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="required_docs">Required Supporting Documents</label>
+          <textarea
+            id="required_docs"
+            name="required_docs"
+            rows="4"
+            placeholder="- Identity Proof&#10;- Ration Card&#10;- Passport Size Photo"
+          >{{ form.required_docs or '' }}</textarea>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn-submit">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %} {% block extra_js %}
+<script>
+  document.getElementById("state_id").addEventListener("change", function () {
+    const stateId = this.value;
+    const deptSelect = document.getElementById("department_id");
+    deptSelect.innerHTML = '<option value="">Loading...</option>';
+
+    fetch(`/api/departments/${stateId}`)
+      .then((res) => res.json())
+      .then((data) => {
+        deptSelect.innerHTML = "";
+        data.forEach((dept) => {
+          const opt = document.createElement("option");
+          opt.value = dept.id;
+          opt.textContent = dept.name;
+          deptSelect.appendChild(opt);
+        });
+      });
+  });
+</script>
+{% endblock %}

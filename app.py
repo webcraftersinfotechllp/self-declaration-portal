@@ -1209,20 +1209,30 @@ def admin_toggle_verify(form_id):
 @app.route('/form/<int:form_id>')
 def form_detail(form_id):
     form = FormTemplate.query.filter_by(id=form_id, status='verified').first_or_404()
-    fields = [
-        field for field in get_sorted_fields(form)
-        if field.get('key') not in ('salutation', 'salutation_optional')
-    ]
+    configured_fields = get_sorted_fields(form)
     docx_path = resolve_uploaded_file('docx_templates', form.docx_template_filename)
     salutation_placeholders = (
         get_salutation_placeholders(docx_path) if docx_path else set()
     )
+    salutation_label = next(
+        (
+            field.get('label')
+            for field in configured_fields
+            if field.get('key') in salutation_placeholders and field.get('label')
+        ),
+        'संबोधन',
+    )
+    fields = [
+        field for field in configured_fields
+        if field.get('key') not in ('salutation', 'salutation_optional')
+    ]
     return render_template(
         'public/detail.html',
         form=form,
         fields=fields,
         has_salutation=bool(salutation_placeholders),
         salutation_required='salutation' in salutation_placeholders,
+        salutation_label=salutation_label,
     )
 
 

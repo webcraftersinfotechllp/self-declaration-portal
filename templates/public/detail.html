@@ -61,7 +61,7 @@ Download | Self-Declaration{% endblock %} {% block extra_css %}
         {% if has_salutation %}
         <div class="form-group">
           <label for="salutation">
-            Salutation {% if salutation_required %}<span class="req">*</span>{% endif %}
+            {{ salutation_label }} {% if salutation_required %}<span class="req">*</span>{% endif %}
           </label>
           <select
             id="salutation"

@@ -25,7 +25,7 @@ from docxtpl import DocxTemplate, InlineImage
 from jinja2 import TemplateSyntaxError
 from docx.shared import Mm
 from docx import Document
-from PIL import Image, ImageOps
+from PIL import Image, ImageDraw, ImageOps
 
 from models import db, User, State, Department, FormTemplate
 
@@ -37,6 +37,8 @@ CONTACT_EMAIL_RE = re.compile(
 )
 PLACEHOLDER_RE = re.compile(r"\{\{\s*([a-zA-Z0-9_]+)\s*\}\}")
 DOTTED_LINE = "............................"
+PHOTO_PLACEHOLDER_MARKER = "[ Photo / Sign ]"
+SALUTATIONS = ('श्री', 'श्रीमती', 'कुमारी')
 PDF_CONVERSION_SEMAPHORE = threading.Semaphore(2)
 
 
@@ -395,6 +397,14 @@ def extract_docx_fields(docx_path):
     return fields
 
 
+def get_salutation_placeholders(docx_path):
+    return {
+        field['key']
+        for field in extract_docx_fields(docx_path)
+        if field['key'] in ('salutation', 'salutation_optional')
+    }
+
+
 def get_sorted_fields(form):
     try:
         items = json.loads(form.fields_json or '[]')
@@ -421,10 +431,10 @@ def build_blank_context(fields):
             continue
         optional = is_optional_field_name(key)
         ftype = (field.get('type') or field.get('field_type') or 'text').strip().lower()
-        if optional:
+        if ftype in ('image', 'photo', 'signature'):
+            context[key] = PHOTO_PLACEHOLDER_MARKER
+        elif optional:
             context[key] = ''
-        elif ftype in ('image', 'photo', 'signature'):
-            context[key] = '[ Photo / Sign ]'
         elif ftype == 'textarea':
             context[key] = f'{DOTTED_LINE}\n{DOTTED_LINE}'
         else:
@@ -432,47 +442,86 @@ def build_blank_context(fields):
     return context
 
 
+def build_photo_placeholder_inline_image(tpl, tmpdir, field_key=''):
+    is_signature = any(w in (field_key or '').lower() for w in ('sign', 'signature'))
+    box_w_px, box_h_px = (350, 140) if is_signature else (250, 350)
+    box_w_mm, box_h_mm = (35.0, 14.0) if is_signature else (25.0, 35.0)
+
+    canvas = Image.new('RGB', (box_w_px, box_h_px), 'white')
+    draw = ImageDraw.Draw(canvas)
+    draw.rectangle((0, 0, box_w_px - 1, box_h_px - 1), outline='#555555', width=2)
+    placeholder_text = 'Signature' if is_signature else 'Photo'
+    from PIL import ImageFont
+    try:
+        font = ImageFont.truetype(
+            r'C:\Windows\Fonts\arial.ttf',
+            size=28 if is_signature else 36
+        )
+    except Exception:
+        font = ImageFont.load_default(size=36)
+    bbox = draw.textbbox((0, 0), placeholder_text, font=font)
+    text_w = bbox[2] - bbox[0]
+    text_h = bbox[3] - bbox[1]
+    draw.text(
+        ((box_w_px - text_w) // 2, (box_h_px - text_h) // 2 - bbox[1]),
+        placeholder_text,
+        fill='#555555',
+        font=font
+    )
+
+    placeholder_path = os.path.join(
+        tmpdir,
+        f'placeholder_{("signature" if is_signature else "photo")}_{uuid.uuid4().hex}.png'
+    )
+    canvas.save(placeholder_path, format='PNG')
+    return InlineImage(tpl, placeholder_path, width=Mm(box_w_mm), height=Mm(box_h_mm))
+
+
 def build_passport_inline_image(tpl, img_path, tmpdir, field_key=''):
     is_signature = any(w in (field_key or '').lower() for w in ('sign', 'signature'))
     if is_signature:
         sig_w_mm = 35.0
         sig_h_mm = 14.0
+        sig_w_px = 350
+        sig_h_px = 140
         try:
             with Image.open(img_path) as im:
                 im = ImageOps.exif_transpose(im).convert('RGB')
-                out_path = os.path.join(tmpdir, f'sig_{uuid.uuid4().hex}.jpg')
-                im.save(out_path, format='JPEG', quality=85, optimize=True)
+                im.thumbnail((sig_w_px - 8, sig_h_px - 8), Image.Resampling.LANCZOS)
+                canvas = Image.new('RGB', (sig_w_px, sig_h_px), 'white')
+                canvas.paste(im, ((sig_w_px - im.width) // 2, (sig_h_px - im.height) // 2))
+                ImageDraw.Draw(canvas).rectangle(
+                    (0, 0, sig_w_px - 1, sig_h_px - 1),
+                    outline='#555555',
+                    width=2
+                )
+                out_path = os.path.join(tmpdir, f'sig_{uuid.uuid4().hex}.png')
+                canvas.save(out_path, format='PNG')
                 return InlineImage(tpl, out_path, width=Mm(sig_w_mm), height=Mm(sig_h_mm))
         except Exception:
-            return InlineImage(tpl, img_path, width=Mm(sig_w_mm))
+            return build_photo_placeholder_inline_image(tpl, tmpdir, field_key)
 
     passport_w_mm = 25.0
     passport_h_mm = 35.0
-    target_ratio = passport_w_mm / passport_h_mm
+    passport_w_px = 250
+    passport_h_px = 350
 
     try:
         with Image.open(img_path) as im:
             im = ImageOps.exif_transpose(im).convert('RGB')
-            w_px, h_px = im.size
-            if w_px > 0 and h_px > 0:
-                img_ratio = w_px / h_px
-                if img_ratio > target_ratio:
-                    new_w = int(round(h_px * target_ratio))
-                    left = max(0, (w_px - new_w) // 2)
-                    im = im.crop((left, 0, left + new_w, h_px))
-                elif img_ratio < target_ratio:
-                    new_h = int(round(w_px / target_ratio))
-                    top = max(0, (h_px - new_h) // 2)
-                    im = im.crop((0, top, w_px, top + new_h))
-
-                im = im.resize((250, 350), Image.Resampling.BILINEAR)
-                cropped_path = os.path.join(tmpdir, f'passport_{uuid.uuid4().hex}.jpg')
-                im.save(cropped_path, format='JPEG', quality=85, optimize=True)
-                return InlineImage(tpl, cropped_path, width=Mm(passport_w_mm), height=Mm(passport_h_mm))
+            im.thumbnail((passport_w_px - 8, passport_h_px - 8), Image.Resampling.LANCZOS)
+            canvas = Image.new('RGB', (passport_w_px, passport_h_px), 'white')
+            canvas.paste(im, ((passport_w_px - im.width) // 2, (passport_h_px - im.height) // 2))
+            ImageDraw.Draw(canvas).rectangle(
+                (0, 0, passport_w_px - 1, passport_h_px - 1),
+                outline='#555555',
+                width=2
+            )
+            fitted_path = os.path.join(tmpdir, f'passport_{uuid.uuid4().hex}.png')
+            canvas.save(fitted_path, format='PNG')
+            return InlineImage(tpl, fitted_path, width=Mm(passport_w_mm), height=Mm(passport_h_mm))
     except Exception:
-        pass
-
-    return InlineImage(tpl, img_path, width=Mm(passport_w_mm), height=Mm(passport_h_mm))
+        return build_photo_placeholder_inline_image(tpl, tmpdir, field_key)
 
 
 def _convert_docx_via_unoserver(filled_docx_path, generated_pdf_path):
@@ -514,6 +563,22 @@ def render_docx_to_pdf_bytes(docx_template_path, context_data=None, context_buil
                 built = context_builder(tpl, tmpdir)
                 if isinstance(built, dict):
                     final_context.update(built)
+
+            for key, value in list(final_context.items()):
+                if value == PHOTO_PLACEHOLDER_MARKER or (
+                    key and any(photo_name in str(key).lower() for photo_name in ('photo', 'photograph', 'signature', 'image'))
+                    and value == ''
+                ):
+                    field_key = str(key)
+                    final_context[key] = build_photo_placeholder_inline_image(tpl, tmpdir, field_key)
+
+            for photo_key in ('photo', 'photo_optional', 'photo_placeholder', 'photograph', 'signature', 'image'):
+                if photo_key not in final_context:
+                    final_context[photo_key] = build_photo_placeholder_inline_image(
+                        tpl,
+                        tmpdir,
+                        field_key=photo_key
+                    )
 
             try:
                 tpl.render(final_context)
@@ -1144,8 +1209,21 @@ def admin_toggle_verify(form_id):
 @app.route('/form/<int:form_id>')
 def form_detail(form_id):
     form = FormTemplate.query.filter_by(id=form_id, status='verified').first_or_404()
-    fields = get_sorted_fields(form)
-    return render_template('public/detail.html', form=form, fields=fields)
+    fields = [
+        field for field in get_sorted_fields(form)
+        if field.get('key') not in ('salutation', 'salutation_optional')
+    ]
+    docx_path = resolve_uploaded_file('docx_templates', form.docx_template_filename)
+    salutation_placeholders = (
+        get_salutation_placeholders(docx_path) if docx_path else set()
+    )
+    return render_template(
+        'public/detail.html',
+        form=form,
+        fields=fields,
+        has_salutation=bool(salutation_placeholders),
+        salutation_required='salutation' in salutation_placeholders,
+    )
 
 
 @app.route('/form/<int:form_id>/blank-pdf')
@@ -1194,7 +1272,13 @@ def download_blank_pdf(form_id):
 @app.route('/form/<int:form_id>/generate', methods=['POST'])
 def generate_filled_pdf(form_id):
     form = FormTemplate.query.filter_by(id=form_id, status='verified').first_or_404()
-    fields = get_sorted_fields(form)
+    fields = [
+        field for field in get_sorted_fields(form)
+        if field.get('key') not in ('salutation', 'salutation_optional')
+    ]
+    salutation = request.form.get('salutation', 'श्री')
+    if salutation not in SALUTATIONS:
+        salutation = 'श्री'
 
     if not form.docx_template_filename:
         flash('No .docx template attached to this form.', 'danger')
@@ -1205,6 +1289,8 @@ def generate_filled_pdf(form_id):
         flash('.docx template file not found on server.', 'danger')
         return redirect(url_for('form_detail', form_id=form.id))
 
+    salutation_placeholders = get_salutation_placeholders(docx_path)
+
     for idx, field in enumerate(fields):
         key = field.get('key') or f'field_{idx}'
         if is_optional_field_name(key):
@@ -1212,10 +1298,7 @@ def generate_filled_pdf(form_id):
 
         ftype = (field.get('type') or 'text').lower()
         if ftype in ('image', 'photo', 'signature'):
-            uploaded = request.files.get(key) or request.files.get(f'field_{idx}')
-            if not uploaded or not uploaded.filename:
-                flash(f'Please upload: {field.get("label") or key}.', 'danger')
-                return redirect(url_for('form_detail', form_id=form.id))
+            continue
         else:
             val = request.form.get(key)
             if val is None:
@@ -1241,9 +1324,9 @@ def generate_filled_pdf(form_id):
                             img_f.write(img_bytes)
                         ctx[key] = build_passport_inline_image(tpl, img_path, tmpdir, field_key=key)
                     else:
-                        ctx[key] = ''
+                        ctx[key] = PHOTO_PLACEHOLDER_MARKER
                 else:
-                    ctx[key] = ''
+                    ctx[key] = PHOTO_PLACEHOLDER_MARKER
             else:
                 val = request.form.get(input_name)
                 if val is None:
@@ -1253,6 +1336,8 @@ def generate_filled_pdf(form_id):
                     yyyy, mm, dd = cleaned_val.split('-')
                     cleaned_val = f'{dd}-{mm}-{yyyy}'
                 ctx[key] = cleaned_val
+        for placeholder in salutation_placeholders:
+            ctx[placeholder] = salutation
         return ctx
 
     try:

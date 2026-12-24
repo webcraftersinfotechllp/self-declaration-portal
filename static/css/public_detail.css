@@ -177,6 +177,7 @@
 
 .form-group input[type="text"],
 .form-group input[type="date"],
+.form-group select,
 .form-group textarea {
   width: 100%;
   padding: 10px 12px;
@@ -199,6 +200,7 @@
 
 .form-group input[type="text"]:focus,
 .form-group input[type="date"]:focus,
+.form-group select:focus,
 .form-group textarea:focus {
   border-color: #ea580c;
   outline: none;

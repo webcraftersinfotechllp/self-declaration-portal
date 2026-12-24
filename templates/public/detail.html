@@ -58,7 +58,24 @@ Download | Self-Declaration{% endblock %} {% block extra_css %}
         enctype="multipart/form-data"
         class="dynamic-form"
       >
-        {% if fields %} {% for f in fields %} {% set f_key = f.get('key') or
+        {% if has_salutation %}
+        <div class="form-group">
+          <label for="salutation">
+            Salutation {% if salutation_required %}<span class="req">*</span>{% endif %}
+          </label>
+          <select
+            id="salutation"
+            name="salutation"
+            {% if salutation_required %}required{% endif %}
+          >
+            <option value="श्री" selected>श्री</option>
+            <option value="श्रीमती">श्रीमती</option>
+            <option value="कुमारी">कुमारी</option>
+          </select>
+        </div>
+        {% endif %}
+
+        {% if fields or has_salutation %} {% for f in fields %} {% set f_key = f.get('key') or
         ('field_' ~ loop.index0) %} {% set f_label = f.get('label') or
         f.get('field_label') or f_key %} {% set f_type = f.get('type') or
         f.get('field_type') or 'text' %} {% set f_req = f.get('required',
